@@ -1,5 +1,7 @@
 # StayHub – Hệ thống Quản lý Lưu trú & Căn hộ Dịch vụ (Airbnb Clone) – HTTT21
 
+**Bản chạy trực tuyến:** https://stayhub-app.onrender.com (gói miễn phí – lần mở đầu có thể chờ ~50 giây). Tài khoản dùng thử: mục 3, mật khẩu `123456`.
+
 Đồ án môn **Phát triển ứng dụng hướng đối tượng**. Kiến trúc Client – Server:
 
 | Thành phần | Công nghệ |
@@ -82,7 +84,7 @@ Vite tự proxy `/api` và `/media` sang `localhost:8000`, không cần cấu h�
 
 1. Đẩy thư mục dự án lên một repo GitHub.
 2. Vào https://dashboard.render.com → **New → Blueprint** → chọn repo → Render đọc `render.yaml`, tạo dịch vụ web `stayhub` và CSDL PostgreSQL miễn phí.
-3. Sau khi build xong, mở địa chỉ `https://stayhub-xxxx.onrender.com` trên mọi thiết bị.
+3. Sau khi build xong, mở địa chỉ dịch vụ (hiện tại: https://stayhub-app.onrender.com) trên mọi thiết bị. Web service và CSDL phải cùng vùng (oregon) vì kết nối nội bộ chỉ hoạt động trong cùng vùng.
 
 Gói miễn phí: dịch vụ ngủ sau ~15 phút không dùng (lần mở đầu chờ ~50 giây); CSDL miễn phí có thời hạn; ảnh tải lên không lưu bền vững.
 
