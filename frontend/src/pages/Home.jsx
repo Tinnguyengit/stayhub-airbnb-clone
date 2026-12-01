@@ -1,0 +1,397 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  ArrowRight, Baby, BadgeCheck, Building2, CalendarDays, CreditCard, DoorOpen, Home as HomeIcon,
+  MapPin, MessageSquareHeart, PawPrint, Search, ShieldCheck, SlidersHorizontal, Sparkles, Star,
+  Minus, Plus, Users, Waves, X,
+} from 'lucide-react'
+import { roomApi } from '../api/services'
+import RoomCard from '../components/RoomCard'
+import AmenityIcon from '../components/AmenityIcon'
+import { EmptyState, Modal, Pagination } from '../components/ui'
+import { ROOM_TYPES, formatCompact, formatVND, toISO } from '../utils/format'
+
+const CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Đà Lạt', 'Nha Trang', 'Hội An', 'Phú Quốc', 'Sa Pa']
+const FILTER_KEYS = ['min_price', 'max_price', 'room_type', 'bedrooms', 'amenities', 'children', 'pets', 'ordering']
+const CATEGORIES = [
+  { key: 'all', label: 'Tất cả', icon: Sparkles, apply: {} },
+  { key: 'entire', label: 'Toàn bộ căn hộ', icon: HomeIcon, apply: { room_type: 'entire' } },
+  { key: 'private', label: 'Phòng riêng', icon: DoorOpen, apply: { room_type: 'private' } },
+  { key: 'shared', label: 'Phòng chung', icon: Users, apply: { room_type: 'shared' } },
+  { key: 'pool', label: 'Có hồ bơi', icon: Waves, amenity: 'Hồ bơi' },
+  { key: 'pet', label: 'Cho thú cưng', icon: PawPrint, apply: { pets: 'true' } },
+  { key: 'kids', label: 'Hợp với trẻ em', icon: Baby, apply: { children: '1' } },
+  { key: 'big', label: 'Nhóm đông', icon: Building2, apply: { guests: '6' } },
+]
+
+export default function Home() {
+  const [params, setParams] = useSearchParams()
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [amenities, setAmenities] = useState([])
+  const [cities, setCities] = useState([])
+  const [stats, setStats] = useState(null)
+  const [showcase, setShowcase] = useState([])
+  const [showFilter, setShowFilter] = useState(false)
+  const [form, setForm] = useState(() => Object.fromEntries(params.entries()))
+  const resultsRef = useRef(null)
+  const page = Number(params.get('page') || 1)
+  const hasQuery = [...params.keys()].some((k) => k !== 'page')
+
+  useEffect(() => {
+    roomApi.amenities().then(setAmenities)
+    roomApi.cities().then(setCities)
+    roomApi.stats().then(setStats)
+    roomApi.list({ ordering: '-avg_rating', page_size: 3 }).then((d) => setShowcase(d.results))
+  }, [])
+  useEffect(() => {
+    setLoading(true)
+    roomApi.list(Object.fromEntries(params.entries())).then(setData).finally(() => setLoading(false))
+  }, [params])
+
+  const apply = (next, scroll = true) => {
+    const clean = Object.fromEntries(Object.entries(next).filter(([, v]) => v !== '' && v != null))
+    delete clean.page
+    setParams(clean)
+    if (scroll) setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+  }
+  const set = (k) => (e) => setForm({ ...form, [k]: e.target.value })
+  const activeFilters = FILTER_KEYS.filter((k) => params.get(k) && k !== 'ordering').length
+  const selectedAmenities = useMemo(() => (form.amenities ? form.amenities.split(',') : []), [form.amenities])
+  const toggleAmenity = (id) => {
+    const s = new Set(selectedAmenities)
+    if (s.has(String(id))) s.delete(String(id)); else s.add(String(id))
+    setForm({ ...form, amenities: [...s].join(',') })
+  }
+  const amenityId = (name) => amenities.find((a) => a.name === name)?.id
+  const activeCategory = CATEGORIES.find((c) => {
+    if (c.amenity) return params.get('amenities') === String(amenityId(c.amenity))
+    const keys = Object.keys(c.apply)
+    if (!keys.length) return !params.get('room_type') && !params.get('amenities') && !params.get('guests') && !params.get('pets') && !params.get('children')
+    return keys.every((k) => params.get(k) === c.apply[k])
+  })?.key
+  const pickCategory = (c) => {
+    const base = Object.fromEntries(params.entries())
+    delete base.room_type; delete base.amenities; delete base.guests; delete base.pets; delete base.children
+    const next = c.amenity ? { ...base, amenities: amenityId(c.amenity) } : { ...base, ...c.apply }
+    setForm({ ...form, room_type: next.room_type || '', amenities: next.amenities ? String(next.amenities) : '', guests: next.guests || '', pets: next.pets || '', children: next.children || '' })
+    apply(next, false)
+  }
+  const detailQuery = params.get('check_in') && params.get('check_out')
+    ? `?check_in=${params.get('check_in')}&check_out=${params.get('check_out')}&guests=${params.get('guests') || 1}&children=${params.get('children') || 0}&pets=${params.get('pets') || ''}` : ''
+  const today = toISO(new Date())
+
+  return (
+    <>
+      {/* ================= HERO ================= */}
+      <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
+        <div className="pointer-events-none absolute inset-0">
+          <div className="absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full bg-brand-200/50 blur-3xl" />
+          <div className="absolute -right-24 top-10 h-[460px] w-[460px] rounded-full bg-amber-200/50 blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 h-[300px] w-[600px] rounded-full bg-sky-200/40 blur-3xl" />
+        </div>
+        <div className="container-page relative grid items-center gap-12 pb-16 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-16">
+          <div className="animate-fade-up">
+            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-3 py-1 text-xs font-semibold text-brand-700 backdrop-blur">
+              <Sparkles className="h-3.5 w-3.5" />{stats ? `${stats.rooms}+ chỗ ở tại ${stats.cities} thành phố` : 'Nền tảng lưu trú dành cho bạn'}
+            </span>
+            <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
+              Ở bất cứ đâu,<br />cũng thấy <span className="bg-gradient-to-r from-brand-600 via-pink-500 to-amber-500 bg-clip-text text-transparent">như ở nhà</span>
+            </h1>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và thanh toán VNPay chỉ trong vài phút.</p>
+
+
+            <div className="mt-9 flex flex-wrap items-center gap-6 text-sm">
+              <div className="flex items-center gap-3">
+                <div className="flex -space-x-2">
+                  {['bg-brand-500', 'bg-amber-500', 'bg-sky-500', 'bg-emerald-500'].map((c, i) => (
+                    <span key={c} className={`flex h-9 w-9 items-center justify-center rounded-full border-2 border-white text-xs font-bold text-white ${c}`}>{'DHKL'[i]}</span>
+                  ))}
+                </div>
+                <div><p className="flex items-center gap-1 font-bold text-stone-900"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{stats?.avg_rating || '4.8'}/5</p>
+                  <p className="text-stone-500">từ {stats?.reviews || 0} đánh giá thật</p></div>
+              </div>
+              <div className="flex items-center gap-2 text-stone-600"><ShieldCheck className="h-5 w-5 text-emerald-600" />Chủ nhà đã xác thực</div>
+            </div>
+          </div>
+
+          {/* collage */}
+          <div className="relative hidden h-[520px] lg:block">
+            {showcase[0] && <Link to={`/rooms/${showcase[0].id}`} className="absolute right-0 top-0 h-[360px] w-[78%] overflow-hidden rounded-[2rem] shadow-[var(--shadow-lift)] ring-8 ring-white">
+              <img src={showcase[0].cover_image} alt="" className="h-full w-full object-cover transition duration-700 hover:scale-105" /></Link>}
+            {showcase[1] && <Link to={`/rooms/${showcase[1].id}`} className="absolute bottom-0 left-0 h-[250px] w-[52%] overflow-hidden rounded-[2rem] shadow-[var(--shadow-lift)] ring-8 ring-white">
+              <img src={showcase[1].cover_image} alt="" className="h-full w-full object-cover transition duration-700 hover:scale-105" /></Link>}
+            {showcase[2] && <Link to={`/rooms/${showcase[2].id}`} className="absolute bottom-6 right-6 h-[170px] w-[38%] overflow-hidden rounded-[1.6rem] shadow-[var(--shadow-lift)] ring-8 ring-white">
+              <img src={showcase[2].cover_image} alt="" className="h-full w-full object-cover transition duration-700 hover:scale-105" /></Link>}
+            {showcase[0] && (
+              <div className="absolute left-4 top-16 animate-float rounded-2xl bg-white/95 p-3 pr-5 shadow-[var(--shadow-lift)] backdrop-blur">
+                <p className="text-xs text-stone-500">Được yêu thích nhất</p>
+                <p className="max-w-[180px] truncate text-sm font-bold">{showcase[0].title}</p>
+                <p className="mt-1 flex items-center gap-1 text-xs"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /><b>{showcase[0].avg_rating?.toFixed(1)}</b> · {formatVND(showcase[0].price_per_night)}/đêm</p>
+              </div>
+            )}
+            <div className="absolute bottom-[200px] right-[44%] animate-float rounded-2xl bg-stone-900 p-3 pr-4 text-white shadow-[var(--shadow-lift)] [animation-delay:1.2s]">
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"><CreditCard className="h-4 w-4" /></span>Thanh toán VNPay</p>
+              <p className="mt-0.5 pl-10 text-xs text-stone-300">An toàn · Xác nhận tức thì</p>
+            </div>
+          </div>
+        </div>
+        <div className="container-page relative -mt-6 pb-14 lg:-mt-10">
+        <form onSubmit={(e) => { e.preventDefault(); apply(form) }}
+          className="relative rounded-3xl border border-stone-200 bg-white p-2 shadow-[var(--shadow-lift)] md:rounded-full">
+          <div className="grid gap-1 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto] md:items-center">
+            <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100">
+              <MapPin className="h-5 w-5 shrink-0 text-brand-600" />
+              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Địa điểm</span>
+                <input list="cities" className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400" placeholder="Bạn muốn đi đâu?" value={form.location || ''} onChange={set('location')} />
+                <datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist></div>
+            </label>
+            <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100 md:border-l md:border-stone-200">
+              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Nhận phòng</span>
+                <input type="date" min={today} className="w-full bg-transparent text-sm outline-none" value={form.check_in || ''} onChange={set('check_in')} /></div>
+            </label>
+            <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100 md:border-l md:border-stone-200">
+              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Trả phòng</span>
+                <input type="date" min={form.check_in || today} className="w-full bg-transparent text-sm outline-none" value={form.check_out || ''} onChange={set('check_out')} /></div>
+            </label>
+            <GuestPicker form={form} setForm={setForm} />
+            <button className="btn-primary h-14 rounded-full px-8 text-base" aria-label="Tìm kiếm">
+              <Search className="h-5 w-5" /><span>Tìm kiếm</span>
+            </button>
+          </div>
+        </form>
+        </div>
+      </section>
+
+      {/* ================= ĐIỂM ĐẾN ================= */}
+      {cities.length > 0 && (
+        <section className="container-page">
+          <div className="mb-6 flex items-end justify-between">
+            <div><p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Điểm đến nổi bật</p>
+              <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">Bạn muốn đi đâu tiếp theo?</h2></div>
+          </div>
+          <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+            {cities.map((c) => (
+              <button key={c.city} onClick={() => { setForm({ ...form, location: c.city }); apply({ location: c.city }) }}
+                className="group relative h-56 w-48 shrink-0 snap-start overflow-hidden rounded-3xl text-left shadow-sm sm:w-56">
+                {c.image && <img src={c.image} alt={c.city} className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-110" />}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
+                <div className="absolute bottom-0 p-4 text-white">
+                  <p className="text-lg font-bold">{c.city}</p>
+                  <p className="text-xs text-white/80">{c.count} chỗ ở · từ {formatCompact(c.min_price)}đ</p>
+                </div>
+                <span className="absolute right-3 top-3 rounded-full bg-white/20 p-1.5 opacity-0 backdrop-blur transition group-hover:opacity-100"><ArrowRight className="h-4 w-4 text-white" /></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* ================= DANH SÁCH ================= */}
+      <section ref={resultsRef} className="container-page scroll-mt-20 pt-14">
+        <div className="sticky top-[72px] z-30 -mx-4 mb-6 border-b border-stone-200/70 bg-[#fbfaf8]/90 px-4 backdrop-blur-xl">
+          <div className="flex items-center gap-4">
+            <div className="no-scrollbar flex flex-1 gap-6 overflow-x-auto">
+              {CATEGORIES.map((c) => (
+                <button key={c.key} onClick={() => pickCategory(c)}
+                  className={`flex shrink-0 flex-col items-center gap-1.5 border-b-2 py-3 text-xs font-medium transition ${activeCategory === c.key ? 'border-stone-900 text-stone-900' : 'border-transparent text-stone-500 hover:border-stone-300 hover:text-stone-800'}`}>
+                  <c.icon className="h-6 w-6" strokeWidth={1.6} />{c.label}
+                </button>
+              ))}
+            </div>
+            <button className="btn-outline shrink-0 rounded-xl" onClick={() => setShowFilter(true)}>
+              <SlidersHorizontal className="h-4 w-4" />Bộ lọc{activeFilters > 0 && <span className="rounded-full bg-stone-900 px-1.5 text-xs text-white">{activeFilters}</span>}
+            </button>
+          </div>
+        </div>
+
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold text-stone-900">{hasQuery ? 'Kết quả tìm kiếm' : 'Chỗ ở dành cho bạn'}</h2>
+            <p className="text-sm text-stone-500">{data ? `${data.count} chỗ ở phù hợp` : 'Đang tải...'}{params.get('location') && ` tại “${params.get('location')}”`}</p>
+          </div>
+          <div className="flex gap-2">
+            <select className="input w-auto rounded-xl" value={params.get('ordering') || ''} onChange={(e) => apply({ ...Object.fromEntries(params), ordering: e.target.value }, false)}>
+              <option value="">Mới nhất</option>
+              <option value="price_per_night">Giá thấp → cao</option>
+              <option value="-price_per_night">Giá cao → thấp</option>
+              <option value="-avg_rating">Đánh giá cao nhất</option>
+            </select>
+            {hasQuery && <button className="btn-ghost" onClick={() => { setForm({}); setParams({}) }}><X className="h-4 w-4" />Xóa lọc</button>}
+          </div>
+        </div>
+
+        {loading ? (
+          <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {Array.from({ length: 8 }, (_, i) => (
+              <div key={i} className="animate-pulse"><div className="aspect-[4/3.4] rounded-2xl bg-stone-200" /><div className="mt-3 h-4 w-3/4 rounded bg-stone-200" /><div className="mt-2 h-3 w-1/2 rounded bg-stone-200" /></div>
+            ))}
+          </div>
+        ) : data?.results?.length ? (
+          <>
+            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {data.results.map((r, i) => <RoomCard key={r.id} room={r} query={detailQuery} index={i} />)}
+            </div>
+            <Pagination page={page} count={data.count} onChange={(p) => setParams({ ...Object.fromEntries(params), page: p })} />
+          </>
+        ) : <EmptyState icon={Search} title="Không tìm thấy chỗ ở phù hợp">Hãy thử đổi địa điểm, ngày hoặc bỏ bớt bộ lọc.</EmptyState>}
+      </section>
+
+      {/* ================= VÌ SAO CHỌN ================= */}
+      <section className="container-page pt-24">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Vì sao chọn StayHub</p>
+          <h2 className="mt-2 text-3xl font-bold text-stone-900">Đặt phòng an tâm từ đầu đến cuối</h2>
+        </div>
+        <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: CalendarDays, title: 'Đặt là có phòng', text: 'Không cần chờ duyệt: còn phòng trống là giữ chỗ ngay, không bao giờ đặt trùng.', c: 'from-sky-500 to-indigo-500' },
+            { icon: CreditCard, title: '3 cách thanh toán', text: 'VNPay, chuyển khoản bằng mã VietQR hoặc trả tiền khi đến nơi – tùy chủ nhà cho phép.', c: 'from-emerald-500 to-teal-500' },
+            { icon: BadgeCheck, title: 'Chủ nhà xác thực', text: 'Mọi phòng đều được quản trị viên kiểm duyệt trước khi hiển thị.', c: 'from-amber-500 to-orange-500' },
+            { icon: MessageSquareHeart, title: 'Đánh giá thật', text: 'Chỉ khách đã ở xong mới được đánh giá – minh bạch tuyệt đối.', c: 'from-brand-500 to-pink-500' },
+          ].map((f) => (
+            <div key={f.title} className="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
+              <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${f.c} text-white shadow-lg`}><f.icon className="h-6 w-6" /></span>
+              <h3 className="mt-5 font-bold text-stone-900">{f.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-stone-500">{f.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ================= CTA CHỦ NHÀ ================= */}
+      <section className="container-page pt-20">
+        <div className="relative overflow-hidden rounded-[2rem] bg-stone-900 px-8 py-12 text-white sm:px-14">
+          <div className="absolute -right-20 -top-20 h-80 w-80 rounded-full bg-brand-600/40 blur-3xl" />
+          <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl" />
+          <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
+            <div>
+              <h2 className="text-3xl font-bold leading-tight sm:text-4xl">Có phòng trống? <br />Biến nó thành thu nhập.</h2>
+              <p className="mt-4 max-w-lg text-stone-300">Đăng phòng miễn phí, chia loại phòng đơn – đôi – gia đình, nhận thông báo đơn mới, xếp phòng cho khách và xem doanh thu theo tháng.</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link to="/register" className="btn-primary rounded-full px-6 py-3">Trở thành chủ nhà <ArrowRight className="h-4 w-4" /></Link>
+                <Link to="/login" className="btn rounded-full border border-white/20 px-6 py-3 text-white hover:bg-white/10">Đăng nhập</Link>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              {[[stats?.hosts ?? '—', 'Chủ nhà'], [stats?.rooms ?? '—', 'Chỗ ở'], [stats?.cities ?? '—', 'Thành phố'], [stats?.reviews ?? '—', 'Đánh giá']].map(([v, l]) => (
+                <div key={l} className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
+                  <p className="text-3xl font-extrabold">{v}</p><p className="text-sm text-stone-400">{l}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Modal open={showFilter} onClose={() => setShowFilter(false)} title="Bộ lọc" wide
+        footer={<>
+          <button className="btn-ghost" onClick={() => setForm({ ...form, ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])) })}>Xóa tất cả</button>
+          <button className="btn-dark" onClick={() => { apply(form); setShowFilter(false) }}>Hiển thị kết quả</button>
+        </>}>
+        <div className="space-y-7">
+          <div>
+            <p className="mb-3 font-semibold">Khoảng giá mỗi đêm (VND)</p>
+            <div className="grid grid-cols-2 gap-3">
+              <input className="input" type="number" placeholder="Tối thiểu" value={form.min_price || ''} onChange={set('min_price')} />
+              <input className="input" type="number" placeholder="Tối đa" value={form.max_price || ''} onChange={set('max_price')} />
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {[[0, 500000], [500000, 1000000], [1000000, 2000000], [2000000, '']].map(([a, b]) => (
+                <button key={a} type="button" onClick={() => setForm({ ...form, min_price: a || '', max_price: b })}
+                  className="rounded-full border border-stone-300 px-3 py-1 text-xs hover:border-stone-900">{b ? `${formatCompact(a)} – ${formatCompact(b)}` : `Trên ${formatCompact(a)}`}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 font-semibold">Loại chỗ ở</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {[{ value: '', label: 'Tất cả' }, ...ROOM_TYPES].map((t) => (
+                <button key={t.value} type="button" onClick={() => setForm({ ...form, room_type: t.value })}
+                  className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${(form.room_type || '') === t.value ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}>{t.label}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 font-semibold">Khách đi cùng</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <button type="button" onClick={() => setForm({ ...form, children: form.children ? '' : '1' })}
+                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.children ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><Baby className="h-4 w-4" />Có trẻ em dưới 17 tuổi</button>
+              <button type="button" onClick={() => setForm({ ...form, pets: form.pets ? '' : 'true' })}
+                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.pets ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><PawPrint className="h-4 w-4" />Mang theo thú cưng</button>
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 font-semibold">Số phòng ngủ tối thiểu</p>
+            <div className="flex gap-2">
+              {['', '1', '2', '3', '4'].map((n) => (
+                <button key={n} type="button" onClick={() => setForm({ ...form, bedrooms: n })}
+                  className={`h-10 min-w-14 rounded-full border px-4 text-sm font-medium ${(form.bedrooms || '') === n ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}>{n || 'Bất kỳ'}{n && '+'}</button>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="mb-3 font-semibold">Tiện ích</p>
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {amenities.map((a) => (
+                <label key={a.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${selectedAmenities.includes(String(a.id)) ? 'border-stone-900 bg-stone-50 font-medium' : 'border-stone-200 hover:border-stone-400'}`}>
+                  <input type="checkbox" className="hidden" checked={selectedAmenities.includes(String(a.id))} onChange={() => toggleAmenity(a.id)} />
+                  <AmenityIcon name={a.icon} className="h-4 w-4" />{a.name}
+                </label>
+              ))}
+            </div>
+          </div>
+        </div>
+      </Modal>
+    </>
+  )
+}
+
+/** Chọn số khách trên thanh tìm kiếm: người lớn, trẻ em dưới 17 tuổi, thú cưng. */
+function GuestPicker({ form, setForm }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef(null)
+  useEffect(() => {
+    const close = (e) => ref.current && !ref.current.contains(e.target) && setOpen(false)
+    // đóng khi bấm ra ngoài (dùng 'click' để nút “Tìm kiếm” vẫn nhận trọn cú bấm)
+    document.addEventListener('click', close)
+    return () => document.removeEventListener('click', close)
+  }, [])
+  const children = Number(form.children || 0)
+  const adults = Math.max(1, Number(form.guests || 1) - children)
+  const update = (a, c, pets = form.pets) => setForm({ ...form, guests: String(a + c), children: c ? String(c) : '', pets })
+  const summary = form.guests
+    ? [`${adults} người lớn`, children ? `${children} trẻ em` : '', form.pets ? 'thú cưng' : ''].filter(Boolean).join(', ')
+    : ''
+  return (
+    <div className="relative" ref={ref}>
+      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left transition hover:bg-stone-100 md:border-l md:border-stone-200">
+        <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Khách</span>
+          <span className={`block truncate text-sm ${summary ? 'text-stone-900' : 'text-stone-400'}`}>{summary || 'Thêm khách'}</span></div>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full z-30 mt-3 w-80 divide-y divide-stone-100 rounded-3xl border border-stone-200 bg-white px-5 py-2 shadow-[var(--shadow-lift)]">
+          <CountRow label="Người lớn" hint="Từ 17 tuổi trở lên" value={adults} min={1} onChange={(v) => update(v, children)} />
+          <CountRow label="Trẻ em" hint="Dưới 17 tuổi" value={children} min={0} onChange={(v) => update(adults, v)} />
+          <label className="flex cursor-pointer items-center justify-between py-3">
+            <span><span className="flex items-center gap-1.5 font-medium"><PawPrint className="h-4 w-4" />Thú cưng</span><span className="text-xs text-stone-500">Chỉ hiện chỗ ở cho phép thú cưng</span></span>
+            <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={!!form.pets} onChange={(e) => update(adults, children, e.target.checked ? 'true' : '')} />
+          </label>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function CountRow({ label, hint, value, min, onChange }) {
+  return (
+    <div className="flex items-center justify-between py-3">
+      <span><span className="block font-medium">{label}</span><span className="text-xs text-stone-500">{hint}</span></span>
+      <span className="flex items-center gap-3">
+        <button type="button" aria-label={`Giảm ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
+        <span className="w-4 text-center">{value}</span>
+        <button type="button" aria-label={`Tăng ${label}`} onClick={() => onChange(value + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300"><Plus className="h-4 w-4" /></button>
+      </span>
+    </div>
+  )
+}

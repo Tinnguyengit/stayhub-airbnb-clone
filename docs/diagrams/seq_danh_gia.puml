@@ -1,0 +1,26 @@
+@startuml seq_danh_gia
+!include seq.iuml
+autonumber
+title Đánh giá sau khi ở và phản hồi
+actor "Khách thuê" as G
+participant "React" as FE
+participant "ReviewViewSet" as V
+database "CSDL" as DB
+actor "Chủ căn hộ" as H
+
+G -> FE : Chọn số sao, viết nhận xét
+FE -> V : POST /api/reviews/
+V -> DB : Tự chuyển đơn đã qua ngày trả → COMPLETED
+V -> DB : Kiểm tra đơn của khách, đã hoàn thành, chưa đánh giá
+alt Không hợp lệ
+  V --> FE : 400
+else Hợp lệ
+  V -> DB : INSERT đánh giá
+  V --> FE : 201
+end
+H -> FE : Viết phản hồi
+FE -> V : POST /api/reviews/{id}/reply/
+V -> V : Kiểm tra căn hộ thuộc chủ nhà
+V -> DB : UPDATE host_reply
+V --> FE : 200
+@enduml

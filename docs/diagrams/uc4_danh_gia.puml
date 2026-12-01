@@ -1,0 +1,25 @@
+@startuml uc4_danh_gia
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Đánh giá và phản hồi sau khi ở
+
+actor "Khách thuê" as Guest
+actor "Chủ căn hộ" as Host
+actor "Quản trị viên" as Admin
+
+rectangle "Phân hệ Đánh giá" {
+  usecase "Viết đánh giá\n(1–5 sao)" as UC_Write #FFE4B5
+  usecase "Kiểm tra đơn đã\nhoàn thành" as UC_Check
+  usecase "Xem đánh giá\ncủa căn hộ" as UC_View
+  usecase "Phản hồi đánh giá" as UC_Reply
+  usecase "Ẩn / hiện đánh giá" as UC_Hide
+  usecase "Xóa đánh giá vi phạm" as UC_Del
+}
+Guest --> UC_Write
+Guest --> UC_View
+UC_Write ..> UC_Check : <<include>>
+Host --> UC_View
+Host --> UC_Reply
+Admin --> UC_Hide
+Admin --> UC_Del
+@enduml

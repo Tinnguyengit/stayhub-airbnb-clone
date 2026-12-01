@@ -1,0 +1,39 @@
+@startuml uc2_quan_ly_phong
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Quản lý căn hộ (Chủ căn hộ)
+
+actor "Chủ căn hộ" as Host
+actor "Quản trị viên" as Admin
+
+rectangle "Phân hệ Quản lý căn hộ" {
+  usecase "Đăng nhập (JWT)" as UC_Login
+  usecase "Quản lý căn hộ" as UC_Room #FFE4B5
+  usecase "Thêm căn hộ" as UC_Add
+  usecase "Cập nhật thông tin" as UC_Edit
+  usecase "Xóa / Ẩn căn hộ" as UC_Del
+  usecase "Quản lý hình ảnh\n(thêm, xóa, ảnh bìa)" as UC_Img
+  usecase "Giá và tiện nghi" as UC_Price
+  usecase "Loại phòng & số phòng\n(đơn, đôi, P101...)" as UC_Cat
+  usecase "Chính sách & phương án\nthanh toán" as UC_Policy
+  usecase "Lịch trống\n(chặn ngày)" as UC_Cal
+  usecase "Xem đơn đặt phòng,\nxếp phòng cho khách" as UC_Req
+  usecase "Xem đánh giá" as UC_Rev
+  usecase "Kiểm duyệt căn hộ" as UC_Approve
+}
+
+Host --> UC_Room
+UC_Room ..> UC_Login : <<include>>
+UC_Room ..> UC_Add : <<include>>
+UC_Room ..> UC_Edit : <<include>>
+UC_Room ..> UC_Del : <<include>>
+UC_Room ..> UC_Img : <<include>>
+UC_Room ..> UC_Price : <<include>>
+UC_Room ..> UC_Cat : <<include>>
+UC_Room ..> UC_Policy : <<include>>
+UC_Room ..> UC_Cal : <<include>>
+UC_Room ..> UC_Req : <<include>>
+UC_Room ..> UC_Rev : <<include>>
+Admin --> UC_Approve
+UC_Add ..> UC_Approve : <<trigger>>
+@enduml

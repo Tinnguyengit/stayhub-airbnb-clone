@@ -1,0 +1,36 @@
+@startuml act_danh_gia
+!include style.iuml
+skinparam ActivityBackgroundColor #EAF2FB
+skinparam ActivityBorderColor #2F5D8A
+skinparam ActivityDiamondBackgroundColor #FFF8DC
+title Sơ đồ hoạt động – Đánh giá sau khi ở
+
+|Hệ thống|
+start
+:Qua ngày trả phòng;
+:Booking PAID → COMPLETED;
+|Khách thuê|
+:Mở tab "Đã ở";
+:Bấm "Đánh giá";
+:Chọn số sao, viết nhận xét;
+|Hệ thống|
+if (Đơn thuộc khách & đã hoàn thành\n& chưa đánh giá?) then (đúng)
+  :Lưu Review;
+  :Cập nhật điểm trung bình căn hộ;
+else (sai)
+  :Báo lỗi;
+  stop
+endif
+|Chủ căn hộ|
+:Xem đánh giá mới;
+if (Muốn phản hồi?) then (có)
+  :Viết phản hồi;
+  |Hệ thống|
+  :Lưu host_reply;
+endif
+|Quản trị viên|
+if (Đánh giá vi phạm?) then (có)
+  :Ẩn hoặc xóa đánh giá;
+endif
+stop
+@enduml

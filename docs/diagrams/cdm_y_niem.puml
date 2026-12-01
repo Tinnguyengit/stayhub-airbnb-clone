@@ -1,0 +1,88 @@
+@startchen cdm_y_niem
+!include style.iuml
+skinparam defaultFontSize 24
+entity NGUOI_DUNG {
+  MaND <<key>>
+  HoTen
+  VaiTro
+}
+entity TT_NHAN_TIEN {
+  MaTK <<key>>
+  NganHang
+  SoTK
+}
+entity CAN_HO {
+  MaCH <<key>>
+  TieuDe
+  DiaChi
+}
+entity LOAI_PHONG {
+  MaLP <<key>>
+  TenLP
+  GiaDem
+  SucChua
+}
+entity PHONG {
+  MaP <<key>>
+  SoPhong
+}
+entity DAT_PHONG {
+  MaDP <<key>>
+  NgayNhan
+  NgayTra
+  TrangThai
+}
+entity THANH_TOAN {
+  MaTT <<key>>
+  SoTien
+  PhuongThuc
+}
+entity DANH_GIA {
+  MaDG <<key>>
+  SoSao
+}
+entity THONG_BAO {
+  MaTB <<key>>
+  TieuDe
+}
+relationship CO_TK {
+}
+relationship SO_HUU {
+}
+relationship GOM {
+}
+relationship CO_PHONG {
+}
+relationship DAT {
+}
+relationship THUOC_LOAI {
+}
+relationship XEP {
+}
+relationship TRA {
+}
+relationship DG {
+}
+relationship NHAN {
+}
+NGUOI_DUNG -1- CO_TK
+CO_TK -1- TT_NHAN_TIEN
+NGUOI_DUNG -1- SO_HUU
+SO_HUU -N- CAN_HO
+CAN_HO -1- GOM
+GOM -N- LOAI_PHONG
+LOAI_PHONG -1- CO_PHONG
+CO_PHONG -N- PHONG
+NGUOI_DUNG -1- DAT
+DAT -N- DAT_PHONG
+LOAI_PHONG -1- THUOC_LOAI
+THUOC_LOAI -N- DAT_PHONG
+PHONG -1- XEP
+XEP -N- DAT_PHONG
+DAT_PHONG -1- TRA
+TRA -N- THANH_TOAN
+DAT_PHONG -1- DG
+DG -1- DANH_GIA
+NGUOI_DUNG -1- NHAN
+NHAN -N- THONG_BAO
+@endchen

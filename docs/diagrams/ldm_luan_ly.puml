@@ -1,0 +1,50 @@
+@startuml ldm_luan_ly
+!include erd_style.iuml
+hide methods
+title Mô hình dữ liệu mức luận lý (lược đồ quan hệ)
+
+class "NguoiDung" as U {
+  <u>MaND</u>, Email, HoTen, VaiTro
+}
+class "TTNhanTien" as PO {
+  <u>MaTK</u>, <i>#MaND</i>, NganHang, SoTK, ChuTK
+}
+class "CanHo" as R {
+  <u>MaCH</u>, <i>#MaChuNha</i>, TieuDe, DiaChi
+  ChoThuCung, ChoTreEm, CachThanhToan
+}
+class "LoaiPhong" as C {
+  <u>MaLP</u>, <i>#MaCH</i>, TenLP, GiaDem, SucChua
+}
+class "Phong" as N {
+  <u>MaP</u>, <i>#MaLP</i>, SoPhong
+}
+class "HinhAnh" as I {
+  <u>MaHA</u>, <i>#MaCH</i>, DuongDan
+}
+class "DatPhong" as K {
+  <u>MaDP</u>, <i>#MaKhach</i>, <i>#MaLP</i>, <i>#MaP</i>
+  NgayNhan, NgayTra, NguoiLon, TreEm
+  ThuCung, PhuongThuc, TongTien, TrangThai
+}
+class "ThanhToan" as P {
+  <u>MaTT</u>, <i>#MaDP</i>, SoTien, PhuongThuc
+}
+class "DanhGia" as V {
+  <u>MaDG</u>, <i>#MaDP</i>, SoSao, NhanXet
+}
+class "ThongBao" as T {
+  <u>MaTB</u>, <i>#MaND</i>, <i>#MaDP</i>, TieuDe
+}
+U "1" -- "0..1" PO
+U "1" -- "n" R
+R "1" -- "n" C
+C "1" -- "n" N
+R "1" -- "n" I
+U "1" -- "n" K
+C "1" -- "n" K
+N "1" -- "n" K
+K "1" -- "n" P
+K "1" -- "0..1" V
+U "1" -- "n" T
+@enduml

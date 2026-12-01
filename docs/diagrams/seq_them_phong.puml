@@ -1,0 +1,26 @@
+@startuml seq_them_phong
+!include seq.iuml
+autonumber
+title Đăng căn hộ mới, loại phòng và số phòng
+actor "Chủ căn hộ" as H
+participant "React\n(RoomForm)" as FE
+participant "HostRoomViewSet /\nHostCategoryViewSet" as V
+database "CSDL" as DB
+actor "Quản trị viên" as A
+
+H -> FE : Nhập thông tin, chính sách, cách thanh toán, chọn ảnh
+FE -> V : POST /host/rooms/ (multipart)
+V -> V : Kiểm tra quyền, dữ liệu, ảnh ≤ 5 MB
+alt Không hợp lệ
+  V --> FE : 400 + lỗi từng trường
+else Hợp lệ
+  V -> DB : INSERT căn hộ (PENDING), ảnh, loại phòng mặc định + P01
+  V --> FE : 201
+end
+H -> FE : Thêm loại phòng “Phòng đôi”: giá, sức chứa, P201, P202
+FE -> V : POST /host/categories/
+V -> DB : INSERT loại phòng, phòng cụ thể; cập nhật “giá từ”
+V --> FE : 201
+A -> V : POST /admin/rooms/{id}/approve/
+V -> DB : UPDATE căn hộ APPROVED
+@enduml

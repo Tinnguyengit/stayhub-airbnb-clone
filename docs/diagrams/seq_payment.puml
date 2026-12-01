@@ -1,0 +1,31 @@
+@startuml seq_payment
+!include seq.iuml
+autonumber
+title Thanh toán qua VNPay
+actor "Khách thuê" as G
+participant "React" as FE
+participant "PaymentService" as P
+participant "VNPayGateway" as GW
+participant "Cổng VNPay" as VN
+
+FE -> P : POST /payments/vnpay/create/
+P -> P : Kiểm tra đơn CONFIRMED, đúng khách
+P -> GW : get_gateway(chủ nhà)
+note over P, GW : Ưu tiên VNPay riêng của chủ nhà → VNPay hệ thống → cổng mô phỏng
+GW -> GW : Sắp xếp tham số, ký HMAC-SHA512
+P --> FE : payment_url
+FE -> VN : Chuyển hướng trình duyệt
+G -> VN : Chọn ngân hàng, nhập thẻ, OTP
+VN -> P : IPN (máy chủ gọi máy chủ)
+P -> GW : verify_signature(params)
+alt Sai chữ ký / số tiền / đã xử lý
+  P --> VN : RspCode 97 / 04 / 02
+else Hợp lệ
+  P -> P : Payment SUCCESS, đơn PAID, báo chủ nhà
+  P --> VN : RspCode 00
+end
+VN --> FE : Return URL
+FE -> P : GET /payments/vnpay/return/
+P --> FE : Kết quả
+FE --> G : Thanh toán thành công
+@enduml

@@ -1,0 +1,39 @@
+@startuml class_booking
+!include class_style.iuml
+title Sơ đồ lớp (2) – Đặt phòng, thanh toán, đánh giá, thông báo
+
+class User
+class RoomCategory
+class RoomUnit
+class Booking {
+  + check_in ; check_out
+  + adults ; children ; has_pets
+  + payment_method : vnpay|bank|cash
+  + total_price ; status
+  --
+  + mark_paid() ; complete()
+  + cancel(reason)
+  + refund_percent() : int
+  + {static} expire_unpaid()
+}
+class Payment {
+  + amount ; refund_amount
+  + method ; txn_ref {unique}
+  + status ; paid_at
+}
+class Review {
+  + rating 1..5 ; comment
+  + host_reply
+}
+class Notification {
+  + kind ; title ; message
+  + is_read
+}
+User "1" -- "0..*" Booking : đặt >
+RoomCategory "1" -- "0..*" Booking
+RoomUnit "0..1" -- "0..*" Booking : được xếp >
+Booking "1" *-- "0..*" Payment
+Booking "1" -- "0..1" Review
+User "1" -- "0..*" Notification : nhận >
+Booking "0..1" -- "0..*" Notification
+@enduml

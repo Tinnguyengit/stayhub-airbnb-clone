@@ -1,0 +1,44 @@
+@startmindmap bfd_chuc_nang
+<style>
+mindmapDiagram {
+  FontName "DejaVu Sans"
+  FontSize 14
+  node { BackgroundColor #EAF2FB; LineColor #2F5D8A; RoundCorner 8; Padding 4; Margin 3 }
+  :depth(0) { BackgroundColor #2F5D8A; FontColor white; FontStyle bold; FontSize 16 }
+  :depth(1) { BackgroundColor #FFE4B5; FontStyle bold }
+}
+</style>
+* HỆ THỐNG\nSTAYHUB
+** 1. Quản lý tài khoản
+*** 1.1 Đăng ký, đăng nhập (JWT)
+*** 1.2 Hồ sơ, đổi mật khẩu
+** 2. Tra cứu chỗ ở
+*** 2.1 Tìm kiếm, lọc (trẻ em, thú cưng)
+*** 2.2 Chi tiết, loại phòng, đánh giá
+** 3. Quản lý căn hộ
+*** 3.1 Thêm / sửa / ẩn căn hộ, ảnh
+*** 3.2 Loại phòng & số phòng cụ thể
+*** 3.3 Chính sách, phương án thanh toán
+*** 3.4 Lịch trống (chặn ngày)
+** 4. Đặt phòng
+*** 4.1 Báo giá, kiểm tra phòng trống
+*** 4.2 Giữ chỗ ngay (không cần duyệt)
+*** 4.3 Xếp phòng cụ thể
+*** 4.4 Hủy & hoàn tiền
+** 5. Thanh toán
+*** 5.1 VNPay (VNPay riêng của chủ nhà)
+*** 5.2 Chuyển khoản VietQR
+*** 5.3 Thanh toán khi đến nơi
+** 6. Thông báo
+*** 6.1 Đơn mới, thanh toán, hủy
+*** 6.2 Đã xếp phòng (cho khách)
+** 7. Đánh giá
+*** 7.1 Đánh giá sau khi ở
+*** 7.2 Phản hồi, kiểm duyệt
+** 8. Báo cáo
+*** 8.1 Doanh thu tháng / phòng
+*** 8.2 Lấp đầy, xuất CSV
+** 9. Quản trị
+*** 9.1 Kiểm duyệt căn hộ
+*** 9.2 Người dùng, thống kê
+@endmindmap

@@ -1,0 +1,14 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+media/
+venv/
+.venv/
+staticfiles/
+frontend_dist/
+*_log.txt
+backend/seed_images/_loai/
+*.tgz

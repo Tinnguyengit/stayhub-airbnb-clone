@@ -1,0 +1,28 @@
+@startuml uc5_bao_cao
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Báo cáo doanh thu
+
+actor "Chủ căn hộ" as Host
+actor "Quản trị viên" as Admin
+
+rectangle "Phân hệ Báo cáo" {
+  usecase "Xem tổng quan\n(dashboard)" as UC_Sum
+  usecase "Doanh thu theo tháng" as UC_Month #FFE4B5
+  usecase "Doanh thu theo phòng" as UC_Room #FFE4B5
+  usecase "Chọn năm / tháng" as UC_Filter
+  usecase "Xem tỉ lệ lấp đầy" as UC_Occ
+  usecase "Xuất file CSV" as UC_Csv
+  usecase "Thống kê toàn hệ thống" as UC_All
+}
+Host --> UC_Sum
+Host --> UC_Month
+Host --> UC_Room
+Admin --> UC_All
+Admin --> UC_Month
+Admin --> UC_Room
+UC_Month ..> UC_Filter : <<include>>
+UC_Room ..> UC_Filter : <<include>>
+UC_Occ .> UC_Room : <<extend>>
+UC_Csv .> UC_Room : <<extend>>
+@enduml

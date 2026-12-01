@@ -1,0 +1,14 @@
+!include style.iuml
+' Sơ đồ tuần tự khổ dọc: tối đa 5 đối tượng, thông điệp tự xuống dòng
+skinparam defaultFontSize 14
+skinparam maxMessageSize 150
+skinparam ParticipantPadding 4
+skinparam BoxPadding 4
+skinparam sequenceMessageAlign left
+skinparam responseMessageBelowArrow true
+skinparam sequence {
+  ParticipantBackgroundColor #EAF2FB
+  ParticipantBorderColor #2F5D8A
+  LifeLineBorderColor #8899AA
+}
+hide footbox

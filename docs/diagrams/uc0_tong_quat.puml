@@ -1,0 +1,79 @@
+@startuml uc0_tong_quat
+!include style.iuml
+left to right direction
+title Sơ đồ Use Case tổng quát – Hệ thống Quản lý Lưu trú & Căn hộ Dịch vụ
+
+actor "Khách vãng lai" as Visitor
+actor "Người dùng\nđã đăng ký" as User
+actor "Khách thuê" as Guest
+actor "Chủ căn hộ" as Host
+actor "Quản trị viên" as Admin
+actor "Cổng thanh toán\n(VNPay)" as PG <<system>>
+
+User <|-- Guest
+Visitor <|-- User
+User <|-- Host
+User <|-- Admin
+
+rectangle "Hệ thống Airbnb Clone" {
+  package "Tra cứu" {
+    usecase "Đăng ký tài khoản" as UC_Reg
+    usecase "Xem danh sách phòng" as UC_List
+    usecase "Tìm kiếm & lọc phòng" as UC_Search
+    usecase "Xem chi tiết phòng\n(hình ảnh, tiện ích, đánh giá)" as UC_Detail
+  }
+  package "Tài khoản" {
+    usecase "Đăng nhập (JWT)" as UC_Login
+    usecase "Đăng xuất" as UC_Logout
+    usecase "Quản lý thông tin cá nhân" as UC_Profile
+  }
+  package "Khách thuê" as PK_G {
+    usecase "Đặt phòng theo lịch\n(chọn loại phòng, trẻ em, thú cưng)" as UC_Book #FFE4B5
+    usecase "Thanh toán\n(VNPay / VietQR / tại chỗ)" as UC_Pay
+    usecase "Quản lý đặt phòng của tôi\n(xem / hủy)" as UC_MyBook
+    usecase "Đánh giá sau khi ở" as UC_Review
+  }
+  package "Chủ căn hộ" as PK_H {
+    usecase "Quản lý phòng\n(nhiều hình ảnh)" as UC_Room #FFE4B5
+    usecase "Quản lý loại phòng\n& số phòng" as UC_Cal
+    usecase "Nhận thông báo,\nxếp phòng cho khách" as UC_Confirm
+    usecase "Cấu hình nhận thanh toán\n(ngân hàng, VNPay)" as UC_Payout
+    usecase "Phản hồi đánh giá" as UC_Reply
+    usecase "Xem báo cáo doanh thu\n(theo phòng, theo tháng)" as UC_Report
+  }
+  package "Quản trị" {
+    usecase "Quản lý người dùng" as UC_Users
+    usecase "Kiểm duyệt phòng" as UC_Approve
+    usecase "Quản lý đánh giá" as UC_ManReview
+    usecase "Thống kê toàn hệ thống" as UC_Stats
+  }
+}
+
+Visitor --> UC_Reg
+Visitor --> UC_List
+Visitor --> UC_Search
+Visitor --> UC_Detail
+
+User --> UC_Login
+User --> UC_Logout
+User --> UC_Profile
+
+Guest --> UC_Book
+Guest --> UC_MyBook
+Guest --> UC_Review
+
+Host --> UC_Room
+Host --> UC_Cal
+Host --> UC_Confirm
+Host --> UC_Payout
+Host --> UC_Reply
+Host --> UC_Report
+
+Admin --> UC_Users
+Admin --> UC_Approve
+Admin --> UC_ManReview
+Admin --> UC_Stats
+
+UC_Pay .> UC_Book : <<extend>>
+UC_Pay --> PG
+@enduml

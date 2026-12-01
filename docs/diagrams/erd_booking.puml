@@ -1,0 +1,61 @@
+@startuml erd_booking
+!include erd_style.iuml
+title ERD (2) – Đặt phòng, thanh toán, đánh giá, thông báo
+
+entity "accounts_user" as user {
+  * id <<PK>>
+}
+entity "rooms_roomcategory" as cat {
+  * id <<PK>>
+}
+entity "rooms_roomunit" as unit {
+  * id <<PK>>
+}
+entity "bookings_booking" as bk {
+  * id <<PK>>
+  --
+  * guest_id, room_id <<FK>>
+  * category_id <<FK>>
+  unit_id <<FK, NULL>>
+  * check_in, check_out : date
+  * adults, children : smallint
+  * has_pets : bit
+  * payment_method : nvarchar(10)
+  * total_price : decimal(14,0)
+  * status <<IDX>>
+  assigned_at, cancelled_at
+  ..
+  IDX(category_id, check_in, check_out)
+}
+entity "payments_payment" as pay {
+  * id <<PK>>
+  --
+  * booking_id, user_id <<FK>>
+  * amount, refund_amount : decimal(14,0)
+  * method : vnpay|mock|bank|cash
+  * txn_ref <<UQ>>
+  * status ; paid_at <<IDX>>
+}
+entity "reviews_review" as rv {
+  * id <<PK>>
+  --
+  * booking_id <<FK, UQ>>
+  * rating (1..5), comment
+  host_reply, is_visible
+}
+entity "notifications_notification" as nt {
+  * id <<PK>>
+  --
+  * user_id <<FK>>
+  booking_id <<FK, NULL>>
+  * kind, title, message
+  * is_read <<IDX>>
+}
+user ||--o{ bk
+cat ||--o{ bk
+unit |o--o{ bk
+bk ||--o{ pay
+bk ||--o| rv
+user ||--o{ nt
+bk |o--o{ nt
+@enduml

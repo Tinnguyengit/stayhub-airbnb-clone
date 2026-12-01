@@ -1,0 +1,36 @@
+@startuml uc3_thanh_toan
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Thanh toán (3 phương án) & hoàn tiền
+
+actor "Khách thuê" as Guest
+actor "Chủ căn hộ" as Host
+actor "Cổng VNPay" as PG <<system>>
+actor "App ngân hàng\ncủa khách" as Bank <<system>>
+
+rectangle "Phân hệ Thanh toán" {
+  usecase "Thanh toán đơn đặt phòng" as UC_Pay #FFE4B5
+  usecase "Thanh toán qua VNPay\n(URL ký HMAC-SHA512)" as UC_VNP
+  usecase "Chuyển khoản bằng\nmã VietQR" as UC_QR
+  usecase "Lưu / quét mã QR\n(số tiền + nội dung)" as UC_Scan
+  usecase "Bấm “Hoàn thành\nthanh toán”" as UC_Done
+  usecase "Thanh toán khi\nđến nơi" as UC_Cash
+  usecase "Xác minh IPN /\nReturn URL" as UC_Ipn
+  usecase "Khai báo tài khoản\nngân hàng & VNPay" as UC_Payout
+  usecase "Xác nhận đã thu tiền" as UC_Collect
+  usecase "Hủy đơn & hoàn tiền" as UC_Refund
+}
+Guest --> UC_Pay
+Guest --> UC_Refund
+Host --> UC_Payout
+Host --> UC_Collect
+UC_VNP .> UC_Pay : <<extend>>
+UC_QR .> UC_Pay : <<extend>>
+UC_Cash .> UC_Pay : <<extend>>
+UC_QR ..> UC_Scan : <<include>>
+UC_QR ..> UC_Done : <<include>>
+UC_VNP ..> UC_Ipn : <<include>>
+UC_VNP --> PG
+UC_Scan --> Bank
+UC_Cash ..> UC_Collect : <<trigger>>
+@enduml

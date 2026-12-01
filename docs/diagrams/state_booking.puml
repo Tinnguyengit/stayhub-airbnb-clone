@@ -1,0 +1,19 @@
+@startuml state_booking
+!include style.iuml
+skinparam state {
+  BackgroundColor #EAF2FB
+  BorderColor #2F5D8A
+}
+title Sơ đồ trạng thái – Vòng đời đơn đặt phòng
+[*] --> CONFIRMED : Khách đặt, còn phòng trống\n(giữ chỗ ngay – không cần duyệt)
+CONFIRMED : Đã giữ chỗ – chờ thanh toán
+CONFIRMED : • VNPay / VietQR: giữ 30 phút
+CONFIRMED : • Trả tại chỗ: giữ đến ngày nhận phòng
+CONFIRMED --> PAID : VNPay thành công /\nkhách bấm “Hoàn thành thanh toán” /\nchủ nhà xác nhận đã thu tiền
+CONFIRMED --> CANCELLED : Khách hủy /\nquá 30 phút chưa thanh toán
+PAID --> CANCELLED : Khách hủy\n(hoàn 100% / 50%)
+PAID --> COMPLETED : Qua ngày trả phòng
+COMPLETED --> [*] : Khách đánh giá
+CANCELLED --> [*]
+note "Xếp phòng cụ thể (P101...) là thao tác\nđộc lập của chủ nhà, thực hiện khi đơn\nđang CONFIRMED hoặc PAID." as N1
+@enduml

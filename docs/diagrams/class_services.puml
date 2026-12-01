@@ -1,0 +1,38 @@
+@startuml class_services
+!include class_style.iuml
+title Sơ đồ lớp (3) – Tầng dịch vụ đặt phòng
+
+class BookingService <<service>> {
+  + create_booking(guest, room_id, ci, co,\n  category_id, adults, children,\n  has_pets, payment_method) : Booking
+  + cancel_booking(booking, reason)
+  + assign_unit(booking, unit_id) : Booking
+}
+class AvailabilityService <<service>> {
+  + free_count(category, ci, co) : int
+  + category_available(...) : bool
+  + free_units(booking) : QuerySet
+  + unavailable_ranges(room) : list
+  + filter_available_rooms(qs, ci, co)
+}
+class PricingService <<service>> {
+  + quote(room, ci, co, category) : PriceQuote
+  + sync_room_price(room)
+}
+class NotificationService <<service>> {
+  + booking_created(booking)
+  + payment_done(booking)
+  + unit_assigned(booking)
+  + booking_cancelled(booking)
+}
+class RevenueReportService <<service>> {
+  + monthly(year) ; by_room(year, month)
+  + summary()
+}
+class DomainError <<exception>>
+
+BookingService .down.> AvailabilityService
+BookingService .down.> PricingService
+BookingService .down.> NotificationService
+BookingService .right.> DomainError : raise
+AvailabilityService .[hidden]down.> RevenueReportService
+@enduml

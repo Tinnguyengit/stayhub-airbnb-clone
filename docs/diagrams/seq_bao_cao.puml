@@ -1,0 +1,23 @@
+@startuml seq_bao_cao
+!include seq.iuml
+autonumber
+title Xem báo cáo doanh thu
+actor "Chủ căn hộ" as H
+participant "React\n(RevenueReport)" as FE
+participant "Revenue View" as V
+participant "RevenueReport\nService" as RS
+database "CSDL" as DB
+
+H -> FE : Chọn năm
+FE -> V : GET /reports/revenue/monthly/?year=
+V -> RS : monthly(year)
+RS -> DB : SUM(amount − refund) GROUP BY tháng (chỉ căn hộ của mình)
+RS --> V : 12 tháng
+V --> FE : JSON → biểu đồ cột
+H -> FE : Chọn tháng, “Xuất CSV”
+FE -> V : GET /reports/revenue/by-room/?export=csv
+V -> RS : by_room(year, month)
+RS -> DB : GROUP BY căn hộ; đếm số phòng cụ thể
+RS -> RS : Lấp đầy = số đêm / (số ngày × số phòng)
+V --> FE : text/csv (UTF-8 BOM)
+@enduml

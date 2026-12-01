@@ -1,0 +1,76 @@
+@startuml erd
+!include erd_style.iuml
+title ERD (1) – Người dùng, căn hộ, loại phòng, phòng cụ thể
+
+entity "accounts_user" as user {
+  * id : bigint <<PK>>
+  --
+  * email : nvarchar(254) <<UQ>>
+  * full_name, role, is_active
+}
+entity "accounts_hostpayout" as po {
+  * id <<PK>>
+  --
+  * user_id <<FK, UQ>>
+  bank_bin, account_no, account_name
+  vnpay_tmn_code, vnpay_hash_secret
+}
+entity "rooms_room" as room {
+  * id <<PK>>
+  --
+  * host_id <<FK>>
+  * title, city, address
+  * price_per_night : decimal(12,0)
+  * status <<IDX>>
+  * allow_pets, allow_children : bit
+  * accept_vnpay, accept_bank_transfer,
+    accept_pay_at_property : bit
+}
+entity "rooms_roomcategory" as cat {
+  * id <<PK>>
+  --
+  * room_id <<FK>>
+  * name, kind
+  * price_per_night : decimal(12,0)
+  * max_guests : smallint
+  beds, area, is_active
+}
+entity "rooms_roomunit" as unit {
+  * id <<PK>>
+  --
+  * category_id <<FK>>
+  * code : nvarchar(20)
+  floor, is_active
+  ..
+  UQ(category_id, code)
+}
+entity "rooms_roomimage" as img {
+  * id <<PK>>
+  --
+  * room_id <<FK>>
+  * image, is_cover, order
+}
+entity "rooms_blockeddate" as blk {
+  * id <<PK>>
+  --
+  * room_id <<FK>>
+  * start_date, end_date
+}
+entity "rooms_amenity" as amen {
+  * id <<PK>>
+  --
+  * name <<UQ>>
+}
+entity "rooms_room_amenities" as ra {
+  * room_id <<FK>>
+  * amenity_id <<FK>>
+}
+user ||--o| po
+user ||--o{ room
+room ||--|{ cat
+cat ||--|{ unit
+room ||--|{ img
+room ||--o{ blk
+room ||--o{ ra
+amen ||--o{ ra
+@enduml

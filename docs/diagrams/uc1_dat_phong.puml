@@ -1,0 +1,43 @@
+@startuml uc1_dat_phong
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Chức năng Đặt phòng theo lịch
+
+actor "Khách thuê" as Guest
+actor "Chủ căn hộ" as Host
+
+rectangle "Phân hệ Đặt phòng" {
+  usecase "Đặt phòng theo lịch" as UC_Book #FFE4B5
+  usecase "Chọn ngày nhận / trả" as UC_Date
+  usecase "Chọn loại phòng\n(đơn, đôi, gia đình...)" as UC_Cat
+  usecase "Khai báo khách\n(người lớn, trẻ em < 17,\nthú cưng)" as UC_Guests
+  usecase "Kiểm tra còn phòng trống\n(theo số phòng của loại)" as UC_Avail
+  usecase "Chọn phương thức\nthanh toán" as UC_Method
+  usecase "Thanh toán" as UC_Pay
+  usecase "Xem lịch sử đặt phòng" as UC_History
+  usecase "Hủy đặt phòng" as UC_Cancel
+  usecase "Hoàn tiền\n(theo chính sách hủy)" as UC_Refund
+  usecase "Nhận thông báo đơn mới" as UC_Notify
+  usecase "Xếp phòng cụ thể\ncho khách" as UC_Assign
+  usecase "Xác nhận đã thu tiền\n(trả tại chỗ)" as UC_Cash
+  usecase "Đăng nhập (JWT)" as UC_Login
+}
+
+Guest --> UC_Book
+Guest --> UC_History
+Guest --> UC_Cancel
+Host --> UC_Notify
+Host --> UC_Assign
+Host --> UC_Cash
+
+UC_Book ..> UC_Date : <<include>>
+UC_Book ..> UC_Cat : <<include>>
+UC_Book ..> UC_Guests : <<include>>
+UC_Book ..> UC_Avail : <<include>>
+UC_Book ..> UC_Method : <<include>>
+UC_Book ..> UC_Login : <<include>>
+UC_Book <.. UC_Pay : <<extend>>
+UC_Cancel <.. UC_Refund : <<extend>>
+UC_Assign ..> UC_Login : <<include>>
+UC_Notify <.. UC_Book : <<trigger>>
+@enduml

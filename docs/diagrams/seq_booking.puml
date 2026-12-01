@@ -1,0 +1,35 @@
+@startuml seq_booking
+!include seq.iuml
+autonumber
+title Đặt phòng theo loại phòng (không cần chủ nhà duyệt)
+actor "Khách thuê" as G
+participant "React\n(BookingWidget)" as FE
+participant "BookingViewSet" as V
+participant "BookingService\nAvailabilityService" as S
+database "CSDL" as DB
+
+G -> FE : Chọn ngày, loại phòng, người lớn, trẻ em, thú cưng
+FE -> V : GET /rooms/{id}/availability/
+V -> S : free_count(loại phòng, ngày)
+S -> DB : Đếm phòng cụ thể và đơn trùng ngày
+V --> FE : Giá, số phòng còn trống
+G -> FE : Chọn phương thức thanh toán, bấm Đặt phòng
+FE -> V : POST /api/bookings/
+V -> S : create_booking(...)
+activate S
+S -> DB : BEGIN; khóa dòng loại phòng (UPDLOCK)
+S -> S : Kiểm tra sức chứa, trẻ em, thú cưng, phương thức
+S -> DB : Hủy đơn quá hạn giữ chỗ; đếm đơn trùng ngày
+alt Hết phòng
+  S --> V : DomainError 409
+  V --> FE : 409
+  FE --> G : Báo hết phòng
+else Còn phòng
+  S -> DB : INSERT đơn (CONFIRMED)
+  S -> DB : INSERT thông báo cho chủ nhà
+  S -> DB : COMMIT
+  deactivate S
+  V --> FE : 201 đơn đặt phòng
+  FE --> G : Sang bước thanh toán theo phương thức
+end
+@enduml

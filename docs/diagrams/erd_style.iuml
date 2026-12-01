@@ -1,0 +1,9 @@
+!include style.iuml
+skinparam defaultFontSize 14
+hide circle
+skinparam linetype ortho
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5D8A
+  HeaderBackgroundColor #EAF2FB
+}

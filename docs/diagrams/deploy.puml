@@ -1,0 +1,26 @@
+@startuml deploy
+!include style.iuml
+skinparam defaultFontSize 14
+title Sơ đồ triển khai: máy cá nhân và bản trực tuyến (Render)
+
+node "Máy cá nhân (Windows)" as PC {
+  component "Vite dev server :5173\n(React)" as FE1
+  component "Django runserver :8000" as BE1
+  database "SQL Server 2022\nAirbnbCloneDB" as DB1
+}
+cloud "GitHub" as GH {
+  folder "Mã nguồn\n(render.yaml, build.sh)" as SRC
+}
+node "Render (gói miễn phí)" as RD {
+  component "Web service\nGunicorn + Django\n(API + giao diện React\n+ ảnh media)" as BE2
+  database "PostgreSQL\n(free)" as DB2
+}
+actor "Điện thoại /\nmáy tính khác" as U
+
+FE1 --> BE1 : /api (proxy)
+BE1 --> DB1 : mssql-django
+PC --> SRC : git push
+SRC --> RD : build tự động\n(build.sh)
+U --> BE2 : HTTPS\n*.onrender.com
+BE2 --> DB2 : DATABASE_URL
+@enduml

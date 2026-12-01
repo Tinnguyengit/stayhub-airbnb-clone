@@ -1,0 +1,59 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ChevronLeft, ChevronRight, Heart, Star } from 'lucide-react'
+import useFavorites from '../hooks/useFavorites'
+import { formatVND } from '../utils/format'
+
+export default function RoomCard({ room, query = '', index = 0 }) {
+  const images = room.images?.length ? room.images : [room.cover_image].filter(Boolean)
+  const [i, setI] = useState(0)
+  const fav = useFavorites()
+  const loved = fav.has(room.id)
+  const superb = room.avg_rating >= 4.8 && room.review_count >= 3
+  const go = (e, d) => { e.preventDefault(); e.stopPropagation(); setI((x) => (x + d + images.length) % images.length) }
+
+  return (
+    <Link to={`/rooms/${room.id}${query}`} className="group block animate-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
+      <div className="relative aspect-[4/3.4] overflow-hidden rounded-2xl bg-stone-100 shadow-sm transition duration-300 group-hover:shadow-[var(--shadow-lift)]">
+        {images.length ? images.map((src, k) => (
+          <img key={src} src={src} alt={room.title} loading="lazy"
+            className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${k === i ? 'opacity-100' : 'opacity-0'}`} />
+        )) : <div className="flex h-full items-center justify-center text-stone-400">Chưa có ảnh</div>}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
+
+        {superb && (
+          <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-stone-900 shadow">
+            ✨ Được khách yêu thích
+          </span>
+        )}
+        <button aria-label="Yêu thích" onClick={(e) => { e.preventDefault(); e.stopPropagation(); fav.toggle(room.id) }}
+          className="absolute right-3 top-3 rounded-full p-1.5 transition hover:scale-110">
+          <Heart className={`h-6 w-6 drop-shadow ${loved ? 'fill-brand-600 text-brand-600' : 'fill-black/30 text-white'}`} strokeWidth={2} />
+        </button>
+
+        {images.length > 1 && <>
+          <button onClick={(e) => go(e, -1)} aria-label="Ảnh trước"
+            className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronLeft className="h-4 w-4" /></button>
+          <button onClick={(e) => go(e, 1)} aria-label="Ảnh sau"
+            className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronRight className="h-4 w-4" /></button>
+          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+            {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full bg-white transition-all ${k === i ? 'w-4' : 'w-1.5 opacity-60'}`} />)}
+          </div>
+        </>}
+      </div>
+      <div className="mt-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="truncate font-semibold text-stone-900">{room.title}</h3>
+          <p className="truncate text-sm text-stone-500">{room.city} · {room.room_type_display}</p>
+          <p className="truncate text-sm text-stone-500">{room.max_guests} khách · {room.bedrooms} phòng ngủ · {room.bathrooms} phòng tắm</p>
+        </div>
+        {room.avg_rating != null && (
+          <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
+            <Star className="h-3.5 w-3.5 fill-stone-900" />{room.avg_rating.toFixed(2)}
+          </span>
+        )}
+      </div>
+      <p className="mt-1 text-[15px]"><span className="font-bold text-stone-900">{formatVND(room.price_per_night)}</span> <span className="text-stone-500">/ đêm</span></p>
+    </Link>
+  )
+}

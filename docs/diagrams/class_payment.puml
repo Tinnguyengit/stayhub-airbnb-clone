@@ -1,0 +1,33 @@
+@startuml class_payment
+!include class_style.iuml
+title Sơ đồ lớp (4) – Thanh toán: Strategy cổng thanh toán và VietQR
+
+class PaymentService <<service>> {
+  + create_payment_url(booking, user, ip)
+  + process_result(params) : (code, msg)
+  + bank_transfer_info(booking, user) : dict
+  + complete_bank_transfer(booking, user)
+  + collect_cash(booking, host)
+  + refund(booking, percent)
+}
+abstract class PaymentGateway {
+  + {abstract} build_payment_url(...)
+  + {abstract} verify_signature(params)
+}
+class VNPayGateway {
+  - tmn_code ; - hash_secret
+  - _sign(data) : HMAC-SHA512
+}
+class MockGateway
+class VietQR <<module>> {
+  + build_payload(bin, acc, amount, content)
+  + crc16_ccitt(data) : str
+}
+class NotificationService <<service>>
+
+PaymentService .down.> PaymentGateway : Strategy
+PaymentGateway <|-down- VNPayGateway
+VNPayGateway <|-down- MockGateway
+PaymentService .down.> VietQR
+PaymentService .down.> NotificationService
+@enduml

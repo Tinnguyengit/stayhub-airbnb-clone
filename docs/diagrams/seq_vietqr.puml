@@ -1,0 +1,27 @@
+@startuml seq_vietqr
+!include seq.iuml
+autonumber
+title Chuyển khoản bằng mã VietQR
+actor "Khách thuê" as G
+participant "React\n(BankTransfer)" as FE
+participant "PaymentService" as P
+database "CSDL" as DB
+participant "App ngân hàng" as B
+
+FE -> P : GET /payments/bank/qr/?booking_id
+P -> DB : Tài khoản nhận tiền của chủ nhà
+P -> P : build_payload(BIN, số TK, số tiền, "STAYHUB DP{id}") + CRC16
+P --> FE : Thông tin chuyển khoản + chuỗi VietQR
+FE -> FE : Vẽ mã QR (thư viện qrcode)
+FE --> G : Mã QR, nút “Lưu mã QR”
+G -> B : Quét mã / chọn ảnh QR đã lưu
+B --> G : Tự điền ngân hàng, số TK, số tiền, nội dung
+note over G, B : Bản demo: app chỉ hiển thị thông tin, không chuyển tiền thật
+G -> FE : Bấm “Hoàn thành thanh toán”
+FE -> P : POST /payments/bank/complete/
+P -> DB : BEGIN; khóa đơn; kiểm tra CONFIRMED
+P -> DB : INSERT Payment (bank, SUCCESS); đơn PAID
+P -> DB : Thông báo chủ nhà kiểm tra tài khoản; COMMIT
+P --> FE : success
+FE --> G : “Đặt phòng hoàn tất!”
+@enduml

@@ -1,0 +1,29 @@
+@startuml qt_nghiep_vu
+!include style.iuml
+skinparam ActivityBackgroundColor #EAF2FB
+skinparam ActivityBorderColor #2F5D8A
+skinparam ActivityDiamondBackgroundColor #FFF8DC
+title Quy trình nghiệp vụ tổng thể của nền tảng lưu trú
+
+|Chủ căn hộ|
+start
+:Đăng căn hộ, loại phòng,
+số phòng, cách thanh toán;
+|Quản trị viên|
+:Kiểm duyệt căn hộ;
+|Khách thuê|
+:Tìm kiếm, chọn loại phòng,
+khai báo trẻ em / thú cưng;
+:Đặt phòng (giữ chỗ ngay);
+|Chủ căn hộ|
+:Nhận thông báo,
+xếp phòng cụ thể;
+|Khách thuê|
+:Thanh toán VNPay / VietQR
+hoặc khi đến nơi;
+:Lưu trú, đánh giá;
+|Chủ căn hộ|
+:Phản hồi đánh giá,
+xem báo cáo doanh thu;
+stop
+@enduml

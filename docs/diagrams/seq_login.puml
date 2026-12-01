@@ -1,0 +1,33 @@
+@startuml seq_login
+!include seq.iuml
+autonumber
+title Đăng nhập & làm mới token (JWT)
+actor "Người dùng" as U
+participant "React\n(AuthContext,\naxios)" as FE
+participant "LoginView /\nRefreshView" as V
+participant "SimpleJWT" as J
+database "CSDL" as DB
+
+U -> FE : Nhập email, mật khẩu
+FE -> V : POST /api/auth/login/
+V -> DB : Tìm user theo email
+V -> V : check_password()
+alt Sai thông tin
+  V --> FE : 401
+  FE --> U : Báo lỗi đăng nhập
+else Hợp lệ
+  V -> J : Tạo access (60 phút) và refresh (7 ngày), nhúng role
+  V --> FE : {access, refresh, user}
+  FE -> FE : Lưu token, chuyển trang theo vai trò
+end
+== Gọi API được bảo vệ ==
+FE -> V : GET /api/host/rooms/ + Bearer access
+alt access hết hạn
+  V --> FE : 401
+  FE -> V : POST /api/auth/refresh/
+  V -> J : Cấp cặp token mới, refresh cũ vào blacklist
+  V --> FE : token mới
+  FE -> V : Gửi lại yêu cầu ban đầu
+end
+V --> FE : 200 dữ liệu
+@enduml

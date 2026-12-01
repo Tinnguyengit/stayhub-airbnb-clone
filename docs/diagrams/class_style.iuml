@@ -1,0 +1,10 @@
+!include style.iuml
+skinparam defaultFontSize 14
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2F5D8A
+  HeaderBackgroundColor #EAF2FB
+}
+hide empty members
+top to bottom direction

@@ -1,0 +1,56 @@
+@startuml act_booking
+!include style.iuml
+skinparam ActivityBackgroundColor #EAF2FB
+skinparam ActivityBorderColor #2F5D8A
+skinparam ActivityDiamondBackgroundColor #FFF8DC
+title Sơ đồ hoạt động – Đặt phòng, thanh toán, xếp phòng
+
+|Khách thuê|
+start
+:Tìm kiếm, lọc
+(trẻ em, thú cưng);
+:Chọn loại phòng,
+ngày, số khách;
+|Hệ thống|
+:Kiểm tra chính sách,
+sức chứa, số phòng trống;
+if (Còn phòng?) then (không)
+  :Báo hết phòng;
+  stop
+else (có)
+endif
+|Khách thuê|
+:Chọn phương thức
+thanh toán, bấm Đặt phòng;
+|Hệ thống|
+:Khóa loại phòng,
+kiểm tra lần cuối;
+:Tạo đơn CONFIRMED
+(giữ chỗ ngay);
+:Gửi thông báo
+cho chủ nhà;
+|Khách thuê|
+if (Phương thức?) then (VNPay)
+  :Thanh toán
+  trên cổng VNPay;
+elseif () then (VietQR)
+  :Quét mã VietQR, bấm
+  “Hoàn thành thanh toán”;
+else (tại chỗ)
+  :Trả tiền
+  khi nhận phòng;
+endif
+|Hệ thống|
+:Ghi nhận thanh toán
+→ đơn PAID;
+|Chủ căn hộ|
+:Xem thông báo,
+chọn phòng trống (P101...);
+|Hệ thống|
+:Kiểm tra không trùng lịch,
+báo số phòng cho khách;
+|Khách thuê|
+:Nhận phòng, lưu trú,
+viết đánh giá;
+stop
+@enduml

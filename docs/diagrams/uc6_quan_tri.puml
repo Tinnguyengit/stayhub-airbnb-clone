@@ -1,0 +1,36 @@
+@startuml uc6_quan_tri
+!include style.iuml
+left to right direction
+title Use Case chi tiết – Quản trị hệ thống & tài khoản
+
+actor "Người dùng" as User
+actor "Quản trị viên" as Admin
+User <|-- Admin
+
+rectangle "Phân hệ Tài khoản & Quản trị" {
+  usecase "Đăng ký" as UC_Reg
+  usecase "Đăng nhập (JWT)" as UC_Login #FFE4B5
+  usecase "Làm mới token" as UC_Refresh
+  usecase "Đăng xuất\n(blacklist token)" as UC_Logout
+  usecase "Cập nhật hồ sơ" as UC_Profile
+  usecase "Đổi mật khẩu" as UC_Pass
+  usecase "Kiểm duyệt căn hộ" as UC_Approve
+  usecase "Duyệt" as UC_Ok
+  usecase "Từ chối kèm lý do" as UC_No
+  usecase "Quản lý người dùng" as UC_Users
+  usecase "Khóa / mở khóa" as UC_Lock
+  usecase "Đổi vai trò" as UC_Role
+}
+User --> UC_Reg
+User --> UC_Login
+User --> UC_Logout
+User --> UC_Profile
+UC_Refresh .> UC_Login : <<extend>>
+UC_Pass .> UC_Profile : <<extend>>
+Admin --> UC_Approve
+Admin --> UC_Users
+UC_Ok .> UC_Approve : <<extend>>
+UC_No .> UC_Approve : <<extend>>
+UC_Lock .> UC_Users : <<extend>>
+UC_Role .> UC_Users : <<extend>>
+@enduml

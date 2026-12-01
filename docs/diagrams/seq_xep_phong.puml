@@ -1,0 +1,33 @@
+@startuml seq_xep_phong
+!include seq.iuml
+autonumber
+title Chủ nhà nhận thông báo và xếp phòng cho khách
+actor "Chủ căn hộ" as H
+participant "React\n(Navbar, HostBookings)" as FE
+participant "Notification /\nHostBooking API" as V
+participant "BookingService" as S
+database "CSDL" as DB
+
+loop mỗi 20 giây
+  FE -> V : GET /notifications/unread-count/
+  V --> FE : Số thông báo chưa đọc
+end
+H -> FE : Mở chuông, chọn “Đơn mới #id”
+FE -> V : GET /host/bookings/?needs_assign=1
+V --> FE : Các đơn chưa xếp phòng (chỉ căn hộ của mình)
+H -> FE : Bấm “Xếp phòng”
+FE -> V : GET /host/bookings/{id}/free-units/
+V -> DB : Phòng cùng loại, không trùng lịch
+V --> FE : P101, P102, ...
+H -> FE : Chọn P101, xác nhận
+FE -> V : POST /host/bookings/{id}/assign-unit/
+V -> S : assign_unit(booking, unit)
+S -> DB : Khóa đơn; kiểm tra phòng còn trống
+alt Phòng vừa bị xếp cho đơn khác
+  S --> V : 409
+else Hợp lệ
+  S -> DB : UPDATE đơn.unit; thông báo cho khách
+  V --> FE : 200 (đơn kèm số phòng)
+  FE --> H : “Đã xếp phòng P101”
+end
+@enduml

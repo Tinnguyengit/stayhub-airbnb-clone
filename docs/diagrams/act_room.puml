@@ -1,0 +1,45 @@
+@startuml act_room
+!include style.iuml
+skinparam ActivityBackgroundColor #EAF2FB
+skinparam ActivityBorderColor #2F5D8A
+skinparam ActivityDiamondBackgroundColor #FFF8DC
+title Sơ đồ hoạt động – Đăng căn hộ và kiểm duyệt
+
+|Chủ căn hộ|
+start
+:Nhập thông tin căn hộ,
+chính sách, cách thanh toán;
+:Chọn tiện ích, nhiều ảnh;
+:Bấm "Đăng phòng";
+|Hệ thống|
+if (Hợp lệ?
+(≥ 1 ảnh, ≤ 5 MB)) then (không)
+  :Báo lỗi từng trường;
+  stop
+else (có)
+  :Lưu căn hộ (PENDING),
+  ảnh, loại phòng mặc định;
+endif
+|Chủ căn hộ|
+:Thêm loại phòng
+(đơn, đôi, gia đình)
+và số phòng P101...;
+|Quản trị viên|
+:Xem chi tiết, hình ảnh;
+if (Đạt yêu cầu?) then (có)
+  |Hệ thống|
+  :Căn hộ → APPROVED,
+  hiển thị công khai;
+else (không)
+  |Hệ thống|
+  :Căn hộ → REJECTED
+  kèm lý do;
+  |Chủ căn hộ|
+  :Sửa và gửi duyệt lại;
+  stop
+endif
+|Chủ căn hộ|
+:Quản lý ảnh, lịch chặn,
+ẩn / hiện căn hộ;
+stop
+@enduml

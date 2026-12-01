@@ -1,0 +1,56 @@
+@startuml class_diagram
+!include class_style.iuml
+title Sơ đồ lớp (1) – Người dùng, căn hộ, loại phòng
+
+abstract class TimeStampedModel {
+  + created_at, updated_at
+}
+class User {
+  + email {unique} ; full_name
+  + role : guest | host | admin
+  --
+  + is_host() ; is_guest()
+}
+class HostPayout {
+  + bank_bin ; account_no
+  + account_name
+  + vnpay_tmn_code
+  - vnpay_hash_secret
+  --
+  + has_bank_account()
+  + has_vnpay()
+}
+class Room {
+  + title ; city ; address
+  + price_per_night «giá từ»
+  + cleaning_fee ; status
+  + allow_pets ; allow_children
+  + accept_vnpay
+  + accept_bank_transfer
+  + accept_pay_at_property
+  --
+  + payment_methods() : list
+}
+class RoomCategory {
+  + name ; kind
+  + price_per_night
+  + max_guests ; beds ; area
+}
+class RoomUnit {
+  + code «P101» ; floor
+  + is_active
+}
+class RoomImage {
+  + image ; is_cover
+}
+class BlockedDate {
+  + start_date ; end_date
+}
+TimeStampedModel <|-- Room
+User "1" -- "0..1" HostPayout
+User "1" -- "0..*" Room : sở hữu >
+Room "1" *-- "1..*" RoomCategory
+Room "1" *-- "1..*" RoomImage
+Room "1" *-- "0..*" BlockedDate
+RoomCategory "1" *-- "1..*" RoomUnit
+@enduml

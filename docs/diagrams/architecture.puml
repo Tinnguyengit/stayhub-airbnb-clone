@@ -1,0 +1,28 @@
+@startuml architecture
+!include style.iuml
+title Kiến trúc Client – Server của hệ thống
+
+node "Client (Trình duyệt)" {
+  component "ReactJS SPA\n(Vite, React Router,\nTailwind, Recharts)" as SPA
+  component "axios + JWT interceptor\n(localStorage)" as AX
+}
+node "Server ứng dụng (Python)" {
+  component "Django REST Framework\n(URL router /api/*,\nViewSet, Serializer, Permission)" as API
+  component "SimpleJWT\n(xác thực)" as JWT
+  component "Apps: accounts, rooms,\nbookings, payments,\nreviews, reports" as APPS
+  component "Service layer\n(Booking, Availability,\nPricing, Payment, Report)" as SVC
+  folder "media/\n(ảnh phòng)" as MEDIA
+}
+database "SQL Server\nAirbnbCloneDB" as DB
+cloud "VNPay sandbox" as VNP
+
+SPA --> AX
+AX --> API : HTTPS / JSON\nAuthorization: Bearer
+API --> JWT
+API --> APPS
+APPS --> SVC
+SVC --> DB : ORM (mssql-django)
+APPS --> MEDIA
+SVC --> VNP : redirect URL\n(HMAC-SHA512)
+VNP --> API : IPN / Return URL
+@enduml

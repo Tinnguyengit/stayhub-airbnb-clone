@@ -1,0 +1,40 @@
+@startuml act_huy_hoan_tien
+!include style.iuml
+skinparam ActivityBackgroundColor #EAF2FB
+skinparam ActivityBorderColor #2F5D8A
+skinparam ActivityDiamondBackgroundColor #FFF8DC
+title Sơ đồ hoạt động – Hủy đặt phòng và hoàn tiền
+
+|Khách thuê|
+start
+:Mở "Chuyến đi của tôi";
+:Chọn đơn, bấm "Hủy";
+:Xem chính sách hoàn tiền;
+:Nhập lý do, xác nhận;
+|Hệ thống|
+if (Trạng thái thuộc PENDING / CONFIRMED / PAID?) then (không)
+  :Báo lỗi "không thể hủy";
+  stop
+endif
+if (Đã đến ngày nhận phòng?) then (rồi)
+  :Báo lỗi "quá hạn hủy";
+  stop
+endif
+:Booking → CANCELLED;
+if (Đơn đã thanh toán?) then (có)
+  :Tính số ngày trước ngày nhận;
+  if (≥ 3 ngày?) then (có)
+    :Hoàn 100%;
+  elseif (1–2 ngày?) then (có)
+    :Hoàn 50%;
+  else (không)
+    :Không hoàn;
+  endif
+  :Payment → REFUNDED,\nghi refund_amount;
+else (không)
+endif
+:Mở lại lịch trống cho phòng;
+|Khách thuê|
+:Nhận thông báo hủy\n(và số tiền hoàn);
+stop
+@enduml
