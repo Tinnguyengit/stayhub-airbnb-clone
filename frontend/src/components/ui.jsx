@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { LoaderCircle, Star } from 'lucide-react'
 
 export function Spinner({ className = 'h-6 w-6' }) {
@@ -47,18 +49,29 @@ export function StarInput({ value, onChange }) {
 }
 
 export function Modal({ open, onClose, title, children, footer, wide }) {
+  // Khóa cuộn trang nền + đóng bằng phím Esc khi hộp thoại mở
+  useEffect(() => {
+    if (!open) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    const esc = (e) => e.key === 'Escape' && onClose?.()
+    document.addEventListener('keydown', esc)
+    return () => { document.body.style.overflow = prev; document.removeEventListener('keydown', esc) }
+  }, [open, onClose])
   if (!open) return null
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-stone-950/50 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className={`flex w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[90vh] animate-fade-up flex-col overflow-hidden rounded-3xl bg-white shadow-2xl`} onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-stone-100 px-6 py-4">
-          <span className="text-lg font-bold">{title}</span>
-          <button onClick={onClose} className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100" aria-label="Đóng">✕</button>
+  // Render ra thẳng <body> (portal): tránh bị kẹt dưới thanh điều hướng khi phần tử cha có transform/animation
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-stone-950/50 p-4 backdrop-blur-sm" onClick={onClose} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined}>
+      <div className={`flex w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[90dvh] animate-fade-up flex-col overflow-hidden rounded-3xl bg-white shadow-2xl`} onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-6 py-4">
+          <span className="min-w-0 text-lg font-bold">{title}</span>
+          <button onClick={onClose} className="shrink-0 rounded-full p-1.5 text-stone-500 hover:bg-stone-100" aria-label="Đóng">✕</button>
         </div>
         <div className="overflow-auto px-6 py-5">{children}</div>
         {footer && <div className="flex justify-between gap-2 border-t border-stone-100 px-6 py-4 [&>*:only-child]:ml-auto">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }
 

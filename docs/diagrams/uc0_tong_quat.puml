@@ -25,6 +25,7 @@ rectangle "Hệ thống Airbnb Clone" {
   package "Tài khoản" {
     usecase "Đăng nhập (JWT)" as UC_Login
     usecase "Đăng xuất" as UC_Logout
+    usecase "Quên mật khẩu\n(mã OTP 6 số)" as UC_Forgot
     usecase "Quản lý thông tin cá nhân" as UC_Profile
   }
   package "Khách thuê" as PK_G {
@@ -56,6 +57,8 @@ Visitor --> UC_Detail
 
 User --> UC_Login
 User --> UC_Logout
+User --> UC_Forgot
+UC_Forgot .> UC_Login : <<extend>>
 User --> UC_Profile
 
 Guest --> UC_Book

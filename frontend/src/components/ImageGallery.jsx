@@ -24,7 +24,7 @@ export default function ImageGallery({ images = [], title }) {
         </button>
       </div>
       {index != null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90" onClick={() => setIndex(null)}>
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90" onClick={() => setIndex(null)}>
           <button className="absolute right-4 top-4 rounded-full bg-white/10 p-2 text-white" onClick={() => setIndex(null)}><X /></button>
           <button className="absolute left-4 rounded-full bg-white/10 p-3 text-white" onClick={(e) => { e.stopPropagation(); next(-1) }}><ChevronLeft /></button>
           <img src={images[index].image} alt="" className="max-h-[85vh] max-w-[90vw] rounded-lg" onClick={(e) => e.stopPropagation()} />
