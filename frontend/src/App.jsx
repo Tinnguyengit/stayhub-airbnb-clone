@@ -1,4 +1,5 @@
-import { Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { BarChart3, Building2, CalendarCheck, LayoutDashboard, MessageSquare, ShieldCheck, Users, Wallet } from 'lucide-react'
 import MainLayout from './layouts/MainLayout'
 import DashboardLayout from './layouts/DashboardLayout'
@@ -43,6 +44,8 @@ const ADMIN_MENU = [
 
 export default function App() {
   return (
+    <>
+    <ScrollToTop />
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
@@ -74,5 +77,16 @@ export default function App() {
         <Route path="revenue" element={<RevenueReport />} />
       </Route>
     </Routes>
+    </>
   )
+}
+
+/** Chuyển trang thì cuộn lên đầu (giữ vị trí cũ khi bấm Quay lại của trình duyệt). */
+function ScrollToTop() {
+  const { pathname } = useLocation()
+  const nav = useNavigationType()
+  useEffect(() => {
+    if (nav !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, nav])
+  return null
 }
