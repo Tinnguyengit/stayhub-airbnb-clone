@@ -220,6 +220,22 @@ MAX_ROOM_IMAGES = int(env("MAX_ROOM_IMAGES", 20))
 MAX_IMAGE_SIZE_MB = int(env("MAX_IMAGE_SIZE_MB", 5))
 
 # ---------------------------------------------------------------------------
+# Email (quên mật khẩu). Gmail: EMAIL_HOST=smtp.gmail.com, EMAIL_HOST_USER, EMAIL_HOST_PASSWORD = mật khẩu ứng dụng
+# Chưa cấu hình -> chế độ demo: API trả mã OTP để thử luồng (tắt bằng PASSWORD_RESET_DEMO=False)
+# ---------------------------------------------------------------------------
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", 587))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 15
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", EMAIL_HOST_USER or "StayHub <no-reply@stayhub.local>")
+EMAIL_ENABLED = bool(EMAIL_HOST and EMAIL_HOST_USER)
+EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_ENABLED
+                 else "django.core.mail.backends.console.EmailBackend")
+PASSWORD_RESET_DEMO = env_bool("PASSWORD_RESET_DEMO", True)
+
+# ---------------------------------------------------------------------------
 # VNPay sandbox – đăng ký tại https://sandbox.vnpayment.vn/devreg/
 # ---------------------------------------------------------------------------
 VNPAY = {

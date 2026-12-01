@@ -39,7 +39,8 @@ export default function Login() {
         <form onSubmit={submit} className="mt-6 space-y-4">
           <div><label className="label">Email</label>
             <input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></div>
-          <div><label className="label">Mật khẩu</label>
+          <div><div className="flex items-center justify-between"><label className="label">Mật khẩu</label>
+            <Link to="/forgot-password" state={{ email: form.email }} className="mb-1.5 text-sm font-medium text-brand-600 hover:underline">Quên mật khẩu?</Link></div>
             <input className="input" type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></div>
           <button className="btn-primary w-full py-3 text-base" disabled={loading}>{loading && <Spinner className="h-4 w-4 text-white" />}Đăng nhập</button>
         </form>

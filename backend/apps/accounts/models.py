@@ -93,3 +93,26 @@ class HostPayout(models.Model):
     @property
     def has_vnpay(self):
         return bool(self.vnpay_tmn_code and self.vnpay_hash_secret)
+
+
+class PasswordResetCode(models.Model):
+    """Mã OTP 6 số để đặt lại mật khẩu (chỉ lưu bản băm, hết hạn sau 15 phút, tối đa 5 lần nhập sai)."""
+
+    TTL_MINUTES = 15
+    MAX_ATTEMPTS = 5
+    RESEND_SECONDS = 60
+
+    user = models.ForeignKey("accounts.User", on_delete=models.CASCADE, related_name="reset_codes")
+    code_hash = models.CharField(max_length=128)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    used = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_usable(self):
+        from django.utils import timezone
+        return not self.used and self.attempts < self.MAX_ATTEMPTS and self.expires_at > timezone.now()

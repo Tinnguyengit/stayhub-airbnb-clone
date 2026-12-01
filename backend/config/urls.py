@@ -7,7 +7,8 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import (AdminUserViewSet, ChangePasswordView, LoginView,
-                                 LogoutView, MeView, RegisterView)
+                                 LogoutView, MeView, PasswordResetConfirmView,
+                                 PasswordResetRequestView, RegisterView)
 from apps.bookings.views import BookingViewSet, HostBookingViewSet
 from apps.notifications.views import NotificationViewSet
 from apps.payments.views import HostPayoutView
@@ -35,6 +36,8 @@ auth_urls = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", MeView.as_view(), name="me"),
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
+    path("password-reset/", PasswordResetRequestView.as_view(), name="password-reset"),
+    path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
 ]
 
 urlpatterns = [

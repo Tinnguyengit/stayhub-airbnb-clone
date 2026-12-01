@@ -13,7 +13,7 @@ export function Logo({ light = false }) {
   )
 }
 
-export default function Navbar() {
+export default function Navbar({ wide = false } = {}) {
   const { user, loading, logout, isHost, isAdmin, isGuest } = useAuth()
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -34,7 +34,7 @@ export default function Navbar() {
   const item = 'flex items-center gap-2 px-4 py-2 text-sm hover:bg-stone-50'
   return (
     <header className={`sticky top-0 z-40 transition-all ${scrolled ? 'border-b border-stone-200/70 bg-white/80 shadow-sm backdrop-blur-xl' : 'bg-transparent'}`}>
-      <div className="container-page flex h-[72px] items-center justify-between">
+      <div className={`${wide ? 'mx-auto w-full max-w-[1760px] px-4 sm:px-6 lg:px-8' : 'container-page'} flex h-[72px] items-center justify-between`}>
         <Logo />
         <nav className="hidden items-center gap-1 md:flex">
           <NavLink to="/" end className={({ isActive }) => `btn-ghost rounded-full ${isActive ? 'bg-stone-900/5 text-stone-900' : 'text-stone-600'}`}>Khám phá</NavLink>

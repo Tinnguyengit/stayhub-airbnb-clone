@@ -88,6 +88,12 @@ Vite tự proxy `/api` và `/media` sang `localhost:8000`, không cần cấu h�
 
 Gói miễn phí: dịch vụ ngủ sau ~15 phút không dùng (lần mở đầu chờ ~50 giây); CSDL miễn phí có thời hạn; ảnh tải lên không lưu bền vững.
 
+## 4d. Quên mật khẩu
+Trang đăng nhập → **Quên mật khẩu?** → nhập email → nhận **mã 6 số** (hiệu lực 15 phút, sai quá 5 lần phải xin mã mới, gửi lại sau 60 giây; máy chủ chỉ lưu bản băm của mã) → nhập mã + mật khẩu mới.
+- API: `POST /api/auth/password-reset/ {email}` và `POST /api/auth/password-reset/confirm/ {email, code, new_password}`.
+- Gửi email thật: đặt biến môi trường `EMAIL_HOST=smtp.gmail.com`, `EMAIL_HOST_USER=<gmail>`, `EMAIL_HOST_PASSWORD=<mật khẩu ứng dụng Gmail>` (trên Render: Environment của dịch vụ), rồi `PASSWORD_RESET_DEMO=False`.
+- Chưa cấu hình email → **chế độ demo**: mã hiển thị ngay trên màn hình để thử luồng (chỉ dùng cho bản trình diễn).
+
 ## 5. Kiểm thử
 
 ```bash

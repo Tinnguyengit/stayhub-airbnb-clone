@@ -10,7 +10,9 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 from apps.common.permissions import IsAdminRole
 
 from .models import User
-from .serializers import (AdminUserSerializer, ChangePasswordSerializer,
+from .password_reset import PasswordResetService
+from .serializers import (PasswordResetConfirmSerializer, PasswordResetRequestSerializer,
+                          AdminUserSerializer, ChangePasswordSerializer,
                           LoginSerializer, RegisterSerializer, UserSerializer)
 
 
@@ -86,3 +88,29 @@ class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
     permission_classes = [IsAdminRole]
     filterset_fields = ["role", "is_active"]
     search_fields = ["email", "full_name", "phone"]
+
+
+class PasswordResetRequestView(APIView):
+    """Bước 1 quên mật khẩu: gửi mã OTP 6 số tới email."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=PasswordResetRequestSerializer, responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        s = PasswordResetRequestSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return Response(PasswordResetService.request(s.validated_data["email"]))
+
+
+class PasswordResetConfirmView(APIView):
+    """Bước 2: xác nhận mã OTP và đặt mật khẩu mới."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=PasswordResetConfirmSerializer, responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        s = PasswordResetConfirmSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        PasswordResetService.confirm(d["email"], d["code"], d["new_password"])
+        return Response({"detail": "Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới."})

@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import RoomDetail from './pages/RoomDetail'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
 import Profile from './pages/Profile'
 import MyBookings from './pages/MyBookings'
 import PaymentReturn from './pages/PaymentReturn'
@@ -48,6 +49,7 @@ export default function App() {
         <Route path="/rooms/:id" element={<RoomDetail />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
         <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         <Route path="/my-bookings" element={<ProtectedRoute roles={['guest']}><MyBookings /></ProtectedRoute>} />
         <Route path="/payment/vnpay-return" element={<PaymentReturn />} />

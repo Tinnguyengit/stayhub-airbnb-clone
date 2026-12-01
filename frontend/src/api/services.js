@@ -9,6 +9,8 @@ export const authApi = {
   me: () => d(api.get('/auth/me/')),
   updateMe: (payload) => d(api.patch('/auth/me/', payload)),
   changePassword: (payload) => d(api.post('/auth/change-password/', payload)),
+  resetRequest: (email) => d(api.post('/auth/password-reset/', { email })),
+  resetConfirm: (payload) => d(api.post('/auth/password-reset/confirm/', payload)),
 }
 
 export const roomApi = {

@@ -21,13 +21,13 @@ export default function AdminOverview() {
   return (
     <div className="space-y-6">
       <h1 className="text-2xl font-bold">Tổng quan hệ thống</h1>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Wallet} label="Tổng doanh thu" value={formatVND(s.total_revenue)} hint={`Tháng này: ${formatVND(s.month_revenue)}`} />
         <StatCard icon={CalendarCheck} label="Tổng đơn đặt phòng" value={s.total_bookings} hint={`${s.pending_bookings} đơn chờ xác nhận`} />
         <StatCard icon={Building2} label="Tổng số phòng" value={s.total_rooms} hint={`${pendingRooms} phòng chờ duyệt`} />
         <StatCard icon={Star} label="Người dùng" value={users} hint={`Điểm đánh giá TB ${s.avg_rating}`} />
       </div>
-      <div className="card p-5">
+      <div className="card min-w-0 p-5">
         <h2 className="mb-4 flex items-center gap-2 font-semibold"><Clock className="h-4 w-4" />Doanh thu toàn hệ thống {year}</h2>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={m.months}>

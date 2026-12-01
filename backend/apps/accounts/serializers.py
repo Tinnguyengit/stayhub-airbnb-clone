@@ -71,3 +71,13 @@ class AdminUserSerializer(serializers.ModelSerializer):
         fields = ["id", "email", "full_name", "phone", "role", "is_active",
                   "date_joined", "last_login"]
         read_only_fields = ["id", "email", "date_joined", "last_login"]
+
+
+class PasswordResetRequestSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+
+
+class PasswordResetConfirmSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    code = serializers.RegexField(r"^\s*\d{6}\s*$", error_messages={"invalid": "Mã gồm 6 chữ số."})
+    new_password = serializers.CharField(min_length=6)

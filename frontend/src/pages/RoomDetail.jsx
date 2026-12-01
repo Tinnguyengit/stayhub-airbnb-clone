@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Award, Baby, BedDouble, CalendarCheck, Check, ChevronRight, DoorOpen, Heart, KeyRound, MapPin, PawPrint, Ruler, Share2, ShieldCheck, ShowerHead, Sparkles, Users, Wallet } from 'lucide-react'
+import { Award, ArrowRight, Baby, BedDouble, CalendarCheck, Check, ChevronRight, DoorOpen, Heart, KeyRound, MapPin, PawPrint, Ruler, Share2, ShieldCheck, ShowerHead, Sparkles, Users, Wallet, X } from 'lucide-react'
 import useFavorites from '../hooks/useFavorites'
 import { reviewApi, roomApi } from '../api/services'
 import ImageGallery from '../components/ImageGallery'
@@ -19,12 +19,22 @@ export default function RoomDetail() {
   const [reviews, setReviews] = useState(null)
   const [error, setError] = useState(false)
   const [categoryId, setCategoryId] = useState(null)
+  const [sheet, setSheet] = useState(false)      // bảng đặt phòng trượt lên trên điện thoại
+  const [summary, setSummary] = useState(null)
+  const [pulse, setPulse] = useState(0)
   const fav = useFavorites()
 
   useEffect(() => {
     roomApi.get(id).then(setRoom).catch(() => setError(true))
     reviewApi.forRoom(id).then(setReviews)
   }, [id])
+
+  useEffect(() => {
+    if (!sheet) return
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { document.body.style.overflow = prev }
+  }, [sheet])
 
   if (error) return <div className="container-page py-16"><EmptyState icon={DoorOpen} title="Không tìm thấy phòng">Phòng có thể đã bị ẩn hoặc chưa được duyệt.</EmptyState></div>
   if (!room) return <PageLoader />
@@ -85,7 +95,7 @@ export default function RoomDetail() {
               {room.categories.map((c) => {
                 const active = (categoryId ?? room.categories[0]?.id) === c.id
                 return (
-                  <button type="button" key={c.id} onClick={() => setCategoryId(c.id)}
+                  <button type="button" key={c.id} onClick={() => { setCategoryId(c.id); setPulse((n) => n + 1) }}
                     className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${active ? 'border-stone-900 bg-white shadow-sm ring-1 ring-stone-900' : 'border-stone-200 bg-white hover:border-stone-400'}`}>
                     <div>
                       <p className="font-semibold text-stone-900">{c.name} <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">{c.kind_display}</span></p>
@@ -136,7 +146,47 @@ export default function RoomDetail() {
             </div>
           </div>
         </div>
-        <div><BookingWidget room={room} initial={Object.fromEntries(params)} categoryId={categoryId ?? room.categories[0]?.id} onCategory={setCategoryId} /></div>
+        {/* Desktop: cột bên phải (sticky). Điện thoại: bảng trượt từ dưới lên khi bấm “Đặt phòng”. */}
+        <div className={sheet ? 'fixed inset-0 z-[60] flex items-end bg-stone-950/50 backdrop-blur-[2px] lg:static lg:z-auto lg:block lg:bg-transparent lg:backdrop-blur-none' : 'hidden lg:block'}
+          onClick={() => setSheet(false)}>
+          <div className="max-h-[92dvh] w-full overflow-y-auto rounded-t-3xl bg-white pb-[env(safe-area-inset-bottom)] lg:h-full lg:max-h-none lg:overflow-visible lg:rounded-none lg:bg-transparent lg:pb-0"
+            onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-100 bg-white px-5 py-3 lg:hidden">
+              <span className="mx-auto h-1.5 w-10 rounded-full bg-stone-300" />
+              <button type="button" aria-label="Đóng" onClick={() => setSheet(false)} className="absolute right-3 rounded-full p-2 hover:bg-stone-100"><X className="h-5 w-5" /></button>
+            </div>
+            <BookingWidget room={room} initial={Object.fromEntries(params)} categoryId={categoryId ?? room.categories[0]?.id} onCategory={setCategoryId}
+              onSummary={setSummary}
+              className={sheet ? 'p-5 lg:card lg:sticky lg:top-24 lg:rounded-3xl lg:p-6 lg:shadow-[var(--shadow-lift)]' : 'card sticky top-24 rounded-3xl p-6 shadow-[var(--shadow-lift)]'} />
+          </div>
+        </div>
+      </div>
+
+      {/* Thanh đặt phòng nổi ở đáy màn hình (điện thoại / máy tính bảng) */}
+      <div className="h-24 lg:hidden" />
+      {!sheet && <MobileBookBar room={room} cat={room.categories.find((c) => c.id === (categoryId ?? room.categories[0]?.id))}
+        summary={summary} pulse={pulse} onOpen={() => setSheet(true)} />}
+    </div>
+  )
+}
+
+function MobileBookBar({ room, cat, summary, pulse, onOpen }) {
+  const nights = summary?.nights || 0
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
+      <div className="mx-auto flex max-w-3xl items-center gap-3">
+        <div key={pulse} className="min-w-0 flex-1 animate-fade-up">
+          <p className="truncate text-xs font-medium text-stone-500">{cat?.name || room.title}</p>
+          {nights ? (
+            <p className="truncate"><b className="text-lg">{formatVND(summary.grand)}</b> <span className="text-sm text-stone-500">· {nights} đêm</span></p>
+          ) : (
+            <p className="truncate"><b className="text-lg">{formatVND(cat?.price_per_night ?? room.price_per_night)}</b> <span className="text-sm text-stone-500">/ đêm</span></p>
+          )}
+          {nights > 0 && <p className="truncate text-xs text-stone-500">{formatDate(summary.range.from)} → {formatDate(summary.range.to)}</p>}
+        </div>
+        <button type="button" onClick={onOpen} className="btn-primary shrink-0 rounded-xl px-6 py-3 text-base">
+          {nights ? 'Đặt ngay' : 'Đặt phòng'}<ArrowRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   )

@@ -27,14 +27,14 @@ export default function HostDashboard() {
         <h1 className="text-2xl font-bold">Xin chào, {user.full_name}</h1>
         <p className="text-sm text-stone-500">Tổng quan hoạt động cho thuê của bạn</p>
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard icon={Wallet} label="Doanh thu tháng này" value={formatVND(summary.month_revenue)} hint={`Tổng: ${formatVND(summary.total_revenue)}`} />
         <StatCard icon={Clock} label="Cần xếp phòng" value={summary.unassigned_bookings} hint="đơn mới chưa có số phòng" />
         <StatCard icon={CalendarClock} label="Sắp tới" value={summary.upcoming_bookings} hint="đơn đã thanh toán" />
         <StatCard icon={Building2} label="Số phòng" value={summary.total_rooms} hint={<span className="inline-flex items-center gap-1"><Star className="h-3 w-3" />Điểm TB {summary.avg_rating || '—'}</span>} />
       </div>
-      <div className="grid gap-6 xl:grid-cols-[1.6fr_1fr]">
-        <div className="card p-5">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[1.6fr_1fr]">
+        <div className="card min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-semibold">Doanh thu năm {year}</h2>
             <Link to="/host/revenue" className="text-sm text-brand-600">Xem báo cáo →</Link>
@@ -50,7 +50,7 @@ export default function HostDashboard() {
             </BarChart>
           </ResponsiveContainer>
         </div>
-        <div className="card p-5">
+        <div className="card min-w-0 p-5">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="font-semibold">Đơn mới cần xếp phòng</h2>
             <Link to="/host/bookings" className="text-sm text-brand-600">Tất cả →</Link>
@@ -61,7 +61,7 @@ export default function HostDashboard() {
                 <p className="truncate text-sm font-medium">{b.guest.full_name}</p>
                 <p className="truncate text-xs text-stone-500">{b.room.title}{b.category ? ` · ${b.category.name}` : ''} · {formatDate(b.check_in)}</p>
               </div>
-              <span className="text-sm font-semibold">{formatVND(b.total_price)}</span>
+              <span className="shrink-0 pl-3 text-sm font-semibold">{formatVND(b.total_price)}</span>
             </div>
           )) : <p className="text-sm text-stone-500">Mọi đơn đã được xếp phòng.</p>}
         </div>

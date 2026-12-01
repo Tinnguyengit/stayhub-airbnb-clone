@@ -8,9 +8,9 @@ export default function DashboardLayout({ title, items }) {
   const { user } = useAuth()
   return (
     <div className="min-h-screen bg-[#f6f5f3]">
-      <Navbar />
-      <div className="container-page flex flex-col gap-6 py-6 lg:flex-row">
-        <aside className="lg:w-64 lg:shrink-0">
+      <Navbar wide />
+      <div className="mx-auto flex w-full max-w-[1760px] flex-col gap-6 px-4 py-6 sm:px-6 lg:flex-row lg:px-8 2xl:gap-8">
+        <aside className="min-w-0 lg:w-64 lg:shrink-0 2xl:w-72">
           <div className="card sticky top-24 p-3">
             <div className="mb-3 flex items-center gap-3 rounded-xl bg-gradient-to-br from-stone-900 to-stone-700 p-4 text-white">
               <span className="flex h-11 w-11 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-pink-600 font-bold">{user?.full_name?.split(' ').pop()?.[0]}</span>

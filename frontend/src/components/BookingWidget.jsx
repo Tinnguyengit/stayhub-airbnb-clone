@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { DayPicker } from 'react-day-picker'
-import { vi } from 'react-day-picker/locale'
-import 'react-day-picker/style.css'
-import { addDays, parseISO, startOfToday } from 'date-fns'
+import { parseISO } from 'date-fns'
+import DateRangePopover from './DateRangePopover'
 import toast from 'react-hot-toast'
 import { Baby, Banknote, CreditCard, Minus, PawPrint, Plus, QrCode } from 'lucide-react'
 import { bookingApi, paymentApi, roomApi } from '../api/services'
@@ -14,7 +12,7 @@ import { Spinner } from './ui'
 
 const METHOD_ICON = { vnpay: CreditCard, bank: QrCode, cash: Banknote }
 
-export default function BookingWidget({ room, initial, categoryId, onCategory }) {
+export default function BookingWidget({ room, initial, categoryId, onCategory, onSummary, className = 'card sticky top-24 rounded-3xl p-6 shadow-[var(--shadow-lift)]' }) {
   const { user, isGuest } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
@@ -28,7 +26,6 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
   const [unavailable, setUnavailable] = useState([])
   const [avail, setAvail] = useState(null)
   const [loading, setLoading] = useState(false)
-  const [showCal, setShowCal] = useState(false)
   const [showGuests, setShowGuests] = useState(false)
   const guestRef = useRef(null)
 
@@ -39,10 +36,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
     return () => document.removeEventListener('click', close)
   }, [])
 
-  const disabled = useMemo(() => [
-    { before: startOfToday() },
-    ...unavailable.map((r) => ({ from: parseISO(r.start), to: parseISO(r.end) })),
-  ], [unavailable])
+  const blocked = useMemo(() => unavailable.map((r) => ({ from: parseISO(r.start), to: parseISO(r.end) })), [unavailable])
 
   // Số phòng còn trống của từng loại phòng trong khoảng ngày đã chọn
   useEffect(() => {
@@ -84,16 +78,25 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
     } finally { setLoading(false) }
   }
 
+  useEffect(() => { onSummary?.({ range, nights, grand, catName: cat?.name }) }, [range, nights, grand, cat?.name]) // eslint-disable-line
   const canBook = cat && nights > 0 && catAvail?.free_units > 0 && !tooMany && method
   return (
-    <div className="card sticky top-24 rounded-3xl p-6 shadow-[var(--shadow-lift)]">
+    <div className={className}>
       <p><span className="text-2xl font-extrabold">{formatVND(cat?.price_per_night ?? room.price_per_night)}</span> <span className="text-stone-500">/ đêm</span></p>
 
       <div className="mt-4 rounded-2xl border border-stone-300">
-        <button type="button" onClick={() => setShowCal(!showCal)} className="grid w-full grid-cols-2 text-left">
-          <div className="border-r border-stone-300 p-3"><p className="text-[10px] font-bold uppercase">Nhận phòng</p><p className="text-sm">{range?.from ? formatDate(range.from) : 'Chọn ngày'}</p></div>
-          <div className="p-3"><p className="text-[10px] font-bold uppercase">Trả phòng</p><p className="text-sm">{range?.to ? formatDate(range.to) : 'Chọn ngày'}</p></div>
-        </button>
+        <DateRangePopover value={range} onChange={setRange} blocked={blocked} months={1} popoverClass="-inset-x-3"
+          renderTrigger={({ openAt, from, to, active }) => (
+            <div className="grid grid-cols-2 text-left">
+              {[['from', 'Nhận phòng', from], ['to', 'Trả phòng', to]].map(([k, label, d]) => (
+                <button key={k} type="button" data-testid={`date-${k}`} onClick={() => openAt(k)}
+                  className={`p-3 text-left ${k === 'from' ? 'rounded-tl-2xl border-r border-stone-300' : 'rounded-tr-2xl'} ${active === k ? 'ring-2 ring-inset ring-stone-900' : ''}`}>
+                  <p className="text-[10px] font-bold uppercase">{label}</p>
+                  <p className={`text-sm ${d ? '' : 'text-stone-400'}`}>{d ? formatDate(d) : 'Chọn ngày'}</p>
+                </button>
+              ))}
+            </div>
+          )} />
         <div className="border-t border-stone-300 p-3">
           <p className="text-[10px] font-bold uppercase">Loại phòng</p>
           <select className="w-full bg-transparent text-sm outline-none" value={cat?.id} onChange={(e) => onCategory(Number(e.target.value))}>
@@ -122,13 +125,6 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
           )}
         </div>
       </div>
-      {showCal && (
-        <div className="mt-3 flex justify-center rounded-xl border border-stone-200 p-1">
-          <DayPicker mode="range" locale={vi} selected={range} excludeDisabled
-            onSelect={(r) => { setRange(r); if (r?.from && r?.to && r.from < r.to) setShowCal(false) }}
-            disabled={disabled} startMonth={startOfToday()} endMonth={addDays(startOfToday(), 365)} />
-        </div>
-      )}
       {tooMany && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">“{cat.name}” tối đa {cat.max_guests} khách – hãy chọn loại phòng lớn hơn.</p>}
 
       <div className="mt-4">
@@ -157,6 +153,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
           <div className="border-t border-stone-200 pt-2"><Row label={<b>Tổng cộng</b>} value={<b>{formatVND(grand)}</b>} /></div>
         </div>
       )}
+      <div className="max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-stone-100 max-lg:bg-white max-lg:px-5 max-lg:pb-3">
       <button className="btn-primary mt-4 w-full rounded-xl py-3.5 text-base" disabled={!canBook || loading} onClick={submit}>
         {loading && <Spinner className="h-4 w-4 text-white" />}
         {!nights ? 'Chọn ngày để đặt phòng' : method === 'cash' ? 'Đặt phòng' : 'Đặt phòng & thanh toán'}
@@ -164,6 +161,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory })
       <p className="mt-2 text-center text-xs text-stone-500">
         {method === 'cash' ? 'Không cần trả trước – thanh toán trực tiếp khi nhận phòng.' : 'Phòng được giữ 30 phút để bạn hoàn tất thanh toán.'}
       </p>
+      </div>
     </div>
   )
 }

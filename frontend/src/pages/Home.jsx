@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
-  ArrowRight, Baby, BadgeCheck, Building2, CalendarDays, CreditCard, DoorOpen, Home as HomeIcon,
+  ArrowRight, ChevronLeft, ChevronRight, Baby, BadgeCheck, Building2, CalendarDays, CreditCard, DoorOpen, Home as HomeIcon,
   MapPin, MessageSquareHeart, PawPrint, Search, ShieldCheck, SlidersHorizontal, Sparkles, Star,
   Minus, Plus, Users, Waves, X,
 } from 'lucide-react'
@@ -9,7 +9,9 @@ import { roomApi } from '../api/services'
 import RoomCard from '../components/RoomCard'
 import AmenityIcon from '../components/AmenityIcon'
 import { EmptyState, Modal, Pagination } from '../components/ui'
-import { ROOM_TYPES, formatCompact, formatVND, toISO } from '../utils/format'
+import DateRangePopover from '../components/DateRangePopover'
+import { ROOM_TYPES, formatCompact, formatDate, formatVND, toISO } from '../utils/format'
+import { parseISO } from 'date-fns'
 
 const CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Đà Lạt', 'Nha Trang', 'Hội An', 'Phú Quốc', 'Sa Pa']
 const FILTER_KEYS = ['min_price', 'max_price', 'room_type', 'bedrooms', 'amenities', 'children', 'pets', 'ordering']
@@ -79,13 +81,24 @@ export default function Home() {
   }
   const detailQuery = params.get('check_in') && params.get('check_out')
     ? `?check_in=${params.get('check_in')}&check_out=${params.get('check_out')}&guests=${params.get('guests') || 1}&children=${params.get('children') || 0}&pets=${params.get('pets') || ''}` : ''
-  const today = toISO(new Date())
+  const citiesRef = useRef(null)
+  const [scrollState, setScrollState] = useState({ left: false, right: false })
+  const updateScroll = () => {
+    const el = citiesRef.current
+    if (el) setScrollState({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 })
+  }
+  const scrollCities = (dir) => citiesRef.current?.scrollBy({ left: dir * citiesRef.current.clientWidth * 0.8, behavior: 'smooth' })
+  useEffect(() => {
+    updateScroll()
+    window.addEventListener('resize', updateScroll)
+    return () => window.removeEventListener('resize', updateScroll)
+  }, [cities])
 
   return (
     <>
       {/* ================= HERO ================= */}
-      <section className="relative -mt-[72px] overflow-hidden pt-[72px]">
-        <div className="pointer-events-none absolute inset-0">
+      <section className="relative z-20 -mt-[72px] pt-[72px]">
+        <div className="pointer-events-none absolute inset-0 overflow-hidden">
           <div className="absolute -left-32 -top-32 h-[520px] w-[520px] rounded-full bg-brand-200/50 blur-3xl" />
           <div className="absolute -right-24 top-10 h-[460px] w-[460px] rounded-full bg-amber-200/50 blur-3xl" />
           <div className="absolute bottom-0 left-1/3 h-[300px] w-[600px] rounded-full bg-sky-200/40 blur-3xl" />
@@ -138,22 +151,29 @@ export default function Home() {
         </div>
         <div className="container-page relative -mt-6 pb-14 lg:-mt-10">
         <form onSubmit={(e) => { e.preventDefault(); apply(form) }}
-          className="relative rounded-3xl border border-stone-200 bg-white p-2 shadow-[var(--shadow-lift)] md:rounded-full">
-          <div className="grid gap-1 md:grid-cols-[1.6fr_1fr_1fr_1fr_auto] md:items-center">
+          className="relative z-30 rounded-3xl border border-stone-200 bg-white p-2 shadow-[var(--shadow-lift)] md:rounded-full">
+          <div className="grid gap-1 md:grid-cols-[1.4fr_2fr_1fr_auto] md:items-center">
             <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100">
               <MapPin className="h-5 w-5 shrink-0 text-brand-600" />
               <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Địa điểm</span>
                 <input list="cities" className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400" placeholder="Bạn muốn đi đâu?" value={form.location || ''} onChange={set('location')} />
                 <datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist></div>
             </label>
-            <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100 md:border-l md:border-stone-200">
-              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Nhận phòng</span>
-                <input type="date" min={today} className="w-full bg-transparent text-sm outline-none" value={form.check_in || ''} onChange={set('check_in')} /></div>
-            </label>
-            <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100 md:border-l md:border-stone-200">
-              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Trả phòng</span>
-                <input type="date" min={form.check_in || today} className="w-full bg-transparent text-sm outline-none" value={form.check_out || ''} onChange={set('check_out')} /></div>
-            </label>
+            <DateRangePopover
+              value={form.check_in ? { from: parseISO(form.check_in), to: form.check_out ? parseISO(form.check_out) : undefined } : undefined}
+              onChange={(r) => setForm((f) => ({ ...f, check_in: r?.from ? toISO(r.from) : '', check_out: r?.to ? toISO(r.to) : '' }))}
+              popoverClass="inset-x-0 md:right-auto md:left-0 md:w-max"
+              renderTrigger={({ openAt, from, to, active }) => (
+                <div className="grid grid-cols-2 md:border-l md:border-stone-200">
+                  {[['from', 'Nhận phòng', from], ['to', 'Trả phòng', to]].map(([k, label, d]) => (
+                    <button key={k} type="button" onClick={() => openAt(k)}
+                      className={`min-w-0 rounded-full px-4 py-2.5 text-left transition hover:bg-stone-100 ${active === k ? 'bg-stone-100 ring-2 ring-stone-900' : ''} ${k === 'to' ? 'border-l border-stone-200' : ''}`}>
+                      <span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">{label}</span>
+                      <span className={`block truncate text-sm ${d ? 'text-stone-900' : 'text-stone-400'}`}>{d ? formatDate(d) : 'Thêm ngày'}</span>
+                    </button>
+                  ))}
+                </div>
+              )} />
             <GuestPicker form={form} setForm={setForm} />
             <button className="btn-primary h-14 rounded-full px-8 text-base" aria-label="Tìm kiếm">
               <Search className="h-5 w-5" /><span>Tìm kiếm</span>
@@ -169,8 +189,14 @@ export default function Home() {
           <div className="mb-6 flex items-end justify-between">
             <div><p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Điểm đến nổi bật</p>
               <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">Bạn muốn đi đâu tiếp theo?</h2></div>
+            <div className="hidden gap-2 sm:flex">
+              <button type="button" aria-label="Xem điểm đến trước" disabled={!scrollState.left} onClick={() => scrollCities(-1)}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:border-stone-900 hover:shadow disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-300 disabled:hover:shadow-none"><ChevronLeft className="h-5 w-5" /></button>
+              <button type="button" aria-label="Xem điểm đến tiếp theo" disabled={!scrollState.right} onClick={() => scrollCities(1)}
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:border-stone-900 hover:shadow disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-300 disabled:hover:shadow-none"><ChevronRight className="h-5 w-5" /></button>
+            </div>
           </div>
-          <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2">
+          <div ref={citiesRef} onScroll={updateScroll} className="no-scrollbar -mx-4 flex snap-x scroll-smooth gap-4 overflow-x-auto px-4 pb-2">
             {cities.map((c) => (
               <button key={c.city} onClick={() => { setForm({ ...form, location: c.city }); apply({ location: c.city }) }}
                 className="group relative h-56 w-48 shrink-0 snap-start overflow-hidden rounded-3xl text-left shadow-sm sm:w-56">
@@ -370,7 +396,7 @@ function GuestPicker({ form, setForm }) {
           <span className={`block truncate text-sm ${summary ? 'text-stone-900' : 'text-stone-400'}`}>{summary || 'Thêm khách'}</span></div>
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-30 mt-3 w-80 divide-y divide-stone-100 rounded-3xl border border-stone-200 bg-white px-5 py-2 shadow-[var(--shadow-lift)]">
+        <div className="absolute inset-x-0 top-full z-50 mt-3 divide-y md:left-auto md:w-80 divide-stone-100 rounded-3xl border border-stone-200 bg-white px-5 py-2 shadow-[var(--shadow-lift)]">
           <CountRow label="Người lớn" hint="Từ 17 tuổi trở lên" value={adults} min={1} onChange={(v) => update(v, children)} />
           <CountRow label="Trẻ em" hint="Dưới 17 tuổi" value={children} min={0} onChange={(v) => update(adults, v)} />
           <label className="flex cursor-pointer items-center justify-between py-3">
