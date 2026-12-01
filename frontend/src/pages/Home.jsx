@@ -81,7 +81,7 @@ export default function Home() {
     apply(next, false)
   }
   const detailQuery = params.get('check_in') && params.get('check_out')
-    ? `?check_in=${params.get('check_in')}&check_out=${params.get('check_out')}&guests=${params.get('guests') || 1}&children=${params.get('children') || 0}&pets=${params.get('pets') || ''}` : ''
+    ? `?check_in=${params.get('check_in')}&check_out=${params.get('check_out')}&guests=${params.get('guests') || 1}&children=${params.get('children') || 0}&pets=${params.get('pets') || ''}&rooms=${params.get('rooms') || 1}` : (params.get('rooms') > 1 ? `?rooms=${params.get('rooms')}` : '')
   const citiesRef = useRef(null)
   const [scrollState, setScrollState] = useState({ left: false, right: false })
   const updateScroll = () => {
@@ -387,8 +387,9 @@ function GuestPicker({ form, setForm }) {
   const children = Number(form.children || 0)
   const adults = Math.max(1, Number(form.guests || 1) - children)
   const update = (a, c, pets = form.pets) => setForm({ ...form, guests: String(a + c), children: c ? String(c) : '', pets })
-  const summary = form.guests
-    ? [tr(`${adults} người lớn`, `${adults} adult${adults > 1 ? 's' : ''}`), children ? tr(`${children} trẻ em`, `${children} child${children > 1 ? 'ren' : ''}`) : '', form.pets ? tr('thú cưng', 'pets') : ''].filter(Boolean).join(', ')
+  const rooms = Math.max(1, Number(form.rooms || 1))
+  const summary = form.guests || rooms > 1
+    ? [rooms > 1 ? tr(`${rooms} phòng`, `${rooms} rooms`) : '', tr(`${adults} người lớn`, `${adults} adult${adults > 1 ? 's' : ''}`), children ? tr(`${children} trẻ em`, `${children} child${children > 1 ? 'ren' : ''}`) : '', form.pets ? tr('thú cưng', 'pets') : ''].filter(Boolean).join(', ')
     : ''
   return (
     <div className="relative" ref={ref}>
@@ -398,6 +399,7 @@ function GuestPicker({ form, setForm }) {
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-3 divide-y md:left-auto md:w-80 divide-stone-100 rounded-3xl border border-stone-200 bg-white px-5 py-2 shadow-[var(--shadow-lift)]">
+          <CountRow label={tr('Số phòng', 'Rooms')} hint={tr('Cùng một loại phòng', 'Of the same room type')} value={rooms} min={1} max={10} onChange={(v) => setForm({ ...form, guests: String(Math.max(adults + children, v)), rooms: v > 1 ? String(v) : '' })} />
           <CountRow label={tr('Người lớn', 'Adults')} hint={tr('Từ 17 tuổi trở lên', 'Age 17 or above')} value={adults} min={1} onChange={(v) => update(v, children)} />
           <CountRow label={tr('Trẻ em', 'Children')} hint={tr('Dưới 17 tuổi', 'Under 17')} value={children} min={0} onChange={(v) => update(adults, v)} />
           <label className="flex cursor-pointer items-center justify-between py-3">
@@ -410,14 +412,14 @@ function GuestPicker({ form, setForm }) {
   )
 }
 
-function CountRow({ label, hint, value, min, onChange }) {
+function CountRow({ label, hint, value, min, max = 99, onChange }) {
   return (
     <div className="flex items-center justify-between py-3">
       <span><span className="block font-medium">{label}</span><span className="text-xs text-stone-500">{hint}</span></span>
       <span className="flex items-center gap-3">
         <button type="button" aria-label={tr(`Giảm ${label}`, `Decrease ${label}`)} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
         <span className="w-4 text-center">{value}</span>
-        <button type="button" aria-label={tr(`Tăng ${label}`, `Increase ${label}`)} onClick={() => onChange(value + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300"><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr(`Tăng ${label}`, `Increase ${label}`)} disabled={value >= max} onClick={() => onChange(value + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border disabled:opacity-30 border-stone-300"><Plus className="h-4 w-4" /></button>
       </span>
     </div>
   )

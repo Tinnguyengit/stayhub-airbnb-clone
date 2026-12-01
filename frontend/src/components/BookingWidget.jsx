@@ -22,6 +22,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const [adults, setAdults] = useState(Math.max(1, Number(initial.guests) - Number(initial.children || 0)) || 1)
   const [children, setChildren] = useState(room.allow_children ? Number(initial.children) || 0 : 0)
   const [pets, setPets] = useState(room.allow_pets && initial.pets === 'true')
+  const [rooms, setRooms] = useState(Math.max(1, Math.min(Number(initial.rooms) || 1, 10)))
   const [method, setMethod] = useState(room.payment_methods[0])
   const [note, setNote] = useState('')
   const [unavailable, setUnavailable] = useState([])
@@ -50,11 +51,16 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const cat = room.categories.find((c) => c.id === categoryId) || room.categories[0]
   const catAvail = avail?.find((a) => a.category_id === cat?.id)
   const total = adults + children
-  const tooMany = cat && total > cat.max_guests
+  // Số phòng tối đa có thể đặt: số phòng còn trống (khi đã chọn ngày) hoặc số phòng của loại phòng
+  const maxRooms = Math.max(1, Math.min(10, catAvail ? catAvail.free_units : (cat?.unit_count || 1)))
+  useEffect(() => { if (rooms > maxRooms && (!catAvail || catAvail.free_units > 0)) setRooms(maxRooms) }, [maxRooms]) // eslint-disable-line
+  const capacity = cat ? cat.max_guests * rooms : 0
+  const tooMany = cat && total > capacity
   const nights = range?.from && range?.to ? Math.round((range.to - range.from) / 86400000) : 0
-  const subtotal = cat ? cat.price_per_night * nights : 0
+  const subtotal = cat ? cat.price_per_night * nights * rooms : 0
   const service = Math.round(subtotal * 0.05)
-  const grand = subtotal + Number(room.cleaning_fee) + service
+  const cleaning = Number(room.cleaning_fee) * rooms
+  const grand = subtotal + cleaning + service
 
   const submit = async () => {
     if (!user) return navigate('/login', { state: { from: location } })
@@ -63,7 +69,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
     try {
       const b = await bookingApi.create({
         room_id: room.id, category_id: cat.id, check_in: toISO(range.from), check_out: toISO(range.to),
-        adults, children, has_pets: pets, payment_method: method, note,
+        adults, children, has_pets: pets, payment_method: method, note, rooms,
       })
       if (method === 'vnpay') {
         toast.success(tr('Đã giữ chỗ! Đang chuyển sang VNPay...', 'Room held! Redirecting to VNPay...'))
@@ -79,8 +85,8 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
     } finally { setLoading(false) }
   }
 
-  useEffect(() => { onSummary?.({ range, nights, grand, catName: cat?.name }) }, [range, nights, grand, cat?.name]) // eslint-disable-line
-  const canBook = cat && nights > 0 && catAvail?.free_units > 0 && !tooMany && method
+  useEffect(() => { onSummary?.({ range, nights, grand, catName: cat?.name, rooms }) }, [range, nights, grand, cat?.name, rooms]) // eslint-disable-line
+  const canBook = cat && nights > 0 && catAvail?.free_units >= rooms && !tooMany && total >= rooms && method
   return (
     <div className={className}>
       <p><span className="text-2xl font-extrabold">{formatVND(cat?.price_per_night ?? room.price_per_night)}</span> <span className="text-stone-500">{tr('/ đêm', '/ night')}</span></p>
@@ -107,6 +113,15 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
             })}
           </select>
         </div>
+        <div className="flex items-center justify-between border-t border-stone-300 p-3">
+          <span><span className="block text-[10px] font-bold uppercase">{tr('Số phòng', 'Rooms')}</span>
+            <span className="text-xs text-stone-500">{cat ? tr(`Tối đa ${cat.max_guests} khách / phòng`, `Up to ${cat.max_guests} guests / room`) : ''}{catAvail ? tr(` · còn ${catAvail.free_units} phòng`, ` · ${catAvail.free_units} left`) : ''}</span></span>
+          <span className="flex items-center gap-3">
+            <button type="button" aria-label={tr('Bớt phòng', 'Fewer rooms')} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={rooms <= 1} onClick={() => setRooms(rooms - 1)}><Minus className="h-4 w-4" /></button>
+            <span className="w-4 text-center font-semibold" data-testid="rooms-count">{rooms}</span>
+            <button type="button" aria-label={tr('Thêm phòng', 'More rooms')} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={rooms >= maxRooms} onClick={() => { setRooms(rooms + 1); if (adults + children < rooms + 1) setAdults(rooms + 1 - children) }}><Plus className="h-4 w-4" /></button>
+          </span>
+        </div>
         <div className="relative border-t border-stone-300" ref={guestRef}>
           <button type="button" className="w-full p-3 text-left" onClick={() => setShowGuests(!showGuests)}>
             <p className="text-[10px] font-bold uppercase">{tr('Khách', 'Guests')}</p>
@@ -114,7 +129,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
           </button>
           {showGuests && (
             <div className="absolute inset-x-0 top-full z-20 mt-1 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-[var(--shadow-lift)]">
-              <Counter label={tr('Người lớn', 'Adults')} hint={tr('Từ 17 tuổi trở lên', 'Age 17 or above')} value={adults} min={1} max={cat?.max_guests || 16} onChange={setAdults} />
+              <Counter label={tr('Người lớn', 'Adults')} hint={tr('Từ 17 tuổi trở lên', 'Age 17 or above')} value={adults} min={1} max={capacity || 16} onChange={setAdults} />
               <Counter label={tr('Trẻ em', 'Children')} hint={room.allow_children ? tr('Dưới 17 tuổi', 'Under 17') : tr('Chỗ nghỉ không nhận trẻ em', 'Children not allowed here')} icon={Baby}
                 value={children} min={0} max={room.allow_children ? 10 : 0} onChange={setChildren} />
               <label className={`flex items-center justify-between ${room.allow_pets ? '' : 'opacity-50'}`}>
@@ -126,7 +141,8 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
           )}
         </div>
       </div>
-      {tooMany && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">“{cat.name}{tr('” tối đa', '” allows up to')} {cat.max_guests} {tr('khách – hãy chọn loại phòng lớn hơn.', 'guests – please choose a larger room type.')}</p>}
+      {tooMany && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{tr(`${rooms} phòng “${cat.name}” chỉ cho tối đa ${capacity} khách – hãy thêm phòng hoặc chọn loại phòng lớn hơn.`, `${rooms} × “${cat.name}” fits up to ${capacity} guests – add rooms or choose a larger room type.`)}</p>}
+      {catAvail && catAvail.free_units > 0 && catAvail.free_units < rooms && <p className="mt-2 rounded-lg bg-red-50 p-2 text-sm text-red-700">{tr(`Chỉ còn ${catAvail.free_units} phòng trống trong khoảng ngày này.`, `Only ${catAvail.free_units} rooms left for these dates.`)}</p>}
 
       <div className="mt-4">
         <p className="mb-2 text-sm font-semibold">{tr('Phương thức thanh toán', 'Payment method')}</p>
@@ -149,8 +165,8 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
       {nights > 0 && cat && (
         <div className="mt-4 space-y-2 text-sm">
           {catAvail && !catAvail.free_units && <p className="rounded-lg bg-red-50 p-2 text-red-700">“{cat.name}{tr('” đã hết phòng trong khoảng ngày này.', '” is sold out for these dates.')}</p>}
-          <Row label={tr(`${formatVND(cat.price_per_night)} × ${nights} đêm`, `${formatVND(cat.price_per_night)} × ${nights} nights`)} value={formatVND(subtotal)} />
-          <Row label={tr('Phí dọn dẹp', 'Cleaning fee')} value={formatVND(room.cleaning_fee)} />
+          <Row label={tr(`${formatVND(cat.price_per_night)} × ${nights} đêm${rooms > 1 ? ` × ${rooms} phòng` : ''}`, `${formatVND(cat.price_per_night)} × ${nights} nights${rooms > 1 ? ` × ${rooms} rooms` : ''}`)} value={formatVND(subtotal)} />
+          <Row label={rooms > 1 ? tr(`Phí dọn dẹp × ${rooms} phòng`, `Cleaning fee × ${rooms} rooms`) : tr('Phí dọn dẹp', 'Cleaning fee')} value={formatVND(cleaning)} />
           <Row label={tr('Phí dịch vụ (5%)', 'Service fee (5%)')} value={formatVND(service)} />
           <div className="border-t border-stone-200 pt-2"><Row label={<b>{tr('Tổng cộng', 'Total')}</b>} value={<b>{formatVND(grand)}</b>} /></div>
         </div>

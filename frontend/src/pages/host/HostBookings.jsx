@@ -45,13 +45,13 @@ export default function HostBookings() {
                 <tr key={b.id} className="border-t border-stone-100 align-top">
                   <td className="p-3 font-medium">#{b.id}</td>
                   <td className="min-w-[150px] p-3">{b.guest.full_name}<p className="text-xs text-stone-500">{guestsText(b)}</p>{b.note && <p className="mt-1 max-w-48 text-xs italic text-stone-500">“{b.note}”</p>}</td>
-                  <td className="min-w-[170px] p-3">{b.room.title}{b.category && <p className="text-xs font-medium text-stone-600">{b.category.name}</p>}</td>
+                  <td className="min-w-[170px] p-3">{b.room.title}{b.category && <p className="text-xs font-medium text-stone-600">{b.rooms_count > 1 && <b className="text-brand-600">{b.rooms_count} phòng × </b>}{b.category.name}</p>}</td>
                   <td className="whitespace-nowrap p-3">{formatDate(b.check_in)} → {formatDate(b.check_out)}<p className="text-xs text-stone-500">{b.nights} đêm</p></td>
                   <td className="min-w-[130px] p-3"><b className="whitespace-nowrap">{formatVND(b.total_price)}</b><p className="text-xs text-stone-500">{b.payment_method_display}</p></td>
                   <td className="p-3"><Badge status={b.status} map={BOOKING_STATUS} /></td>
                   <td className="p-3">
                     {b.unit
-                      ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><DoorOpen className="h-3.5 w-3.5" />{b.unit.code}</span>
+                      ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><DoorOpen className="h-3.5 w-3.5" />{(b.units?.length ? b.units : [b.unit]).map((u) => u.code).join(', ')}</span>
                       : b.category && ['confirmed', 'paid'].includes(b.status)
                         ? <button className="btn-primary whitespace-nowrap px-3 py-1.5" onClick={() => setAssigning(b)}><DoorOpen className="h-4 w-4" />Xếp phòng</button>
                         : <span className="text-stone-400">—</span>}
@@ -91,21 +91,24 @@ export default function HostBookings() {
 /** Chọn phòng cụ thể còn trống (không trùng lịch) để xếp cho khách. */
 function AssignModal({ booking, onClose, onDone }) {
   const [units, setUnits] = useState(null)
-  const [picked, setPicked] = useState(null)
+  const [picked, setPicked] = useState([])
   const [saving, setSaving] = useState(false)
   useEffect(() => {
-    setUnits(null); setPicked(null)
+    setUnits(null); setPicked([])
     if (booking) hostApi.freeUnits(booking.id).then(setUnits)
   }, [booking])
   if (!booking) return null
+  const need = booking.rooms_count || 1
+  // chọn đúng `need` phòng; đơn 1 phòng thì bấm phòng khác là đổi lựa chọn
+  const toggle = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : need === 1 ? [id] : p.length < need ? [...p, id] : p)
   const save = async () => {
     setSaving(true)
-    try { const b = await hostApi.assignUnit(booking.id, picked); toast.success(`Đã xếp phòng ${b.unit.code} – khách đã được thông báo.`); onDone() }
+    try { const b = await hostApi.assignUnit(booking.id, picked); toast.success(`Đã xếp phòng ${b.units.map((u) => u.code).join(', ')} – khách đã được thông báo.`); onDone() }
     catch (e) { toast.error(errorMessage(e)) } finally { setSaving(false) }
   }
   return (
     <Modal open onClose={onClose} title={`Xếp phòng cho đơn #${booking.id}`}
-      footer={<><button className="btn-ghost" onClick={onClose}>Đóng</button><button className="btn-primary" disabled={!picked || saving} onClick={save}>{saving && <Spinner className="h-4 w-4 text-white" />}Xác nhận xếp phòng</button></>}>
+      footer={<><button className="btn-ghost" onClick={onClose}>Đóng</button><button className="btn-primary" disabled={picked.length !== need || saving} onClick={save}>{saving && <Spinner className="h-4 w-4 text-white" />}Xác nhận xếp phòng</button></>}>
       <div className="space-y-4 text-sm">
         <div className="rounded-xl bg-stone-50 p-3">
           <p className="font-semibold">{booking.guest.full_name} · {guestsText(booking)}</p>
@@ -113,13 +116,14 @@ function AssignModal({ booking, onClose, onDone }) {
         </div>
         {!units ? <Spinner /> : !units.length
           ? <p className="rounded-lg bg-amber-50 p-3 text-amber-800">Không còn phòng trống thuộc loại này trong khoảng ngày của đơn.</p>
+          : units.length < need ? <p className="rounded-lg bg-amber-50 p-3 text-amber-800">Đơn đặt {need} phòng nhưng chỉ còn {units.length} phòng trống để xếp.</p>
           : (
             <div>
-              <p className="mb-2 font-medium">Chọn phòng còn trống</p>
+              <p className="mb-2 font-medium">{need > 1 ? `Chọn ${need} phòng còn trống (đã chọn ${picked.length}/${need})` : 'Chọn phòng còn trống'}</p>
               <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                 {units.map((u) => (
-                  <button key={u.id} type="button" onClick={() => setPicked(u.id)}
-                    className={`rounded-xl border px-3 py-3 font-semibold transition ${picked === u.id ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 hover:border-stone-500'}`}>
+                  <button key={u.id} type="button" onClick={() => toggle(u.id)} aria-pressed={picked.includes(u.id)}
+                    className={`rounded-xl border px-3 py-3 font-semibold transition ${picked.includes(u.id) ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 hover:border-stone-500'}`}>
                     {u.code}{u.floor && <span className="block text-[11px] font-normal opacity-70">Tầng {u.floor}</span>}
                   </button>
                 ))}

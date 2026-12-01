@@ -31,7 +31,7 @@ class BookingService:
     @transaction.atomic
     def create_booking(cls, guest, room_id, check_in, check_out, num_guests=None, note="",
                        category_id=None, adults=None, children=0, has_pets=False,
-                       payment_method=None):
+                       payment_method=None, rooms=1):
         room = Room.objects.select_related("host").filter(pk=room_id).first()
         if room is None or not room.is_public:
             raise DomainError("Phòng không tồn tại hoặc chưa được duyệt.", "room_not_found", 404)
@@ -45,9 +45,15 @@ class BookingService:
         adults = adults if adults is not None else (num_guests or 1)
         if adults < 1:
             raise DomainError("Cần ít nhất 1 người lớn.")
+        rooms = int(rooms or 1)
+        if not 1 <= rooms <= 10:
+            raise DomainError("Số phòng phải từ 1 đến 10.", "invalid_rooms")
         total_guests = adults + (children or 0)
-        if total_guests > category.max_guests:
-            raise DomainError(f"Loại phòng “{category.name}” chỉ cho tối đa {category.max_guests} khách.")
+        if total_guests > category.max_guests * rooms:
+            raise DomainError(f"{rooms} phòng “{category.name}” chỉ cho tối đa {category.max_guests * rooms} khách "
+                              f"({category.max_guests} khách/phòng) – hãy đặt thêm phòng.", "too_many_guests")
+        if total_guests < rooms:
+            raise DomainError("Số phòng không được nhiều hơn số khách.", "invalid_rooms")
         if children and not room.allow_children:
             raise DomainError("Chỗ nghỉ này không nhận trẻ em dưới 17 tuổi.", "children_not_allowed")
         if has_pets and not room.allow_pets:
@@ -60,13 +66,15 @@ class BookingService:
 
         AvailabilityService.validate_dates(check_in, check_out)
         Booking.expire_unpaid()
-        if not AvailabilityService.category_available(category, check_in, check_out):
-            raise DomainError(f"“{category.name}” đã hết phòng trong khoảng ngày này.",
-                              "not_available", 409)
+        free = AvailabilityService.free_count(category, check_in, check_out) if category.is_active else 0
+        if free < rooms:
+            msg = (f"“{category.name}” đã hết phòng trong khoảng ngày này." if free == 0 else
+                   f"“{category.name}” chỉ còn {free} phòng trống trong khoảng ngày này.")
+            raise DomainError(msg, "not_available", 409)
 
-        q = PricingService.quote(room, check_in, check_out, category)
+        q = PricingService.quote(room, check_in, check_out, category, rooms)
         booking = Booking.objects.create(
-            guest=guest, room=room, category=category, check_in=check_in, check_out=check_out,
+            guest=guest, room=room, category=category, check_in=check_in, check_out=check_out, rooms_count=rooms,
             adults=adults, children=children or 0, has_pets=has_pets, num_guests=total_guests,
             payment_method=payment_method, note=note, nights=q.nights,
             price_per_night=q.price_per_night, cleaning_fee=q.cleaning_fee,
@@ -91,18 +99,24 @@ class BookingService:
 
     @staticmethod
     @transaction.atomic
-    def assign_unit(booking, unit_id):
-        """Chủ nhà xếp phòng cụ thể cho đơn; phòng không được trùng lịch với đơn khác."""
+    def assign_unit(booking, unit_id=None, unit_ids=None):
+        """Chủ nhà xếp đủ `rooms_count` phòng cụ thể cho đơn; không phòng nào được trùng lịch với đơn khác."""
+        ids = [int(x) for x in (unit_ids if unit_ids is not None else [unit_id]) if x not in (None, "")]
         booking = Booking.objects.select_for_update().get(pk=booking.pk)
         if booking.status not in (Booking.Status.CONFIRMED, Booking.Status.PAID):
             raise DomainError("Chỉ xếp phòng cho đơn đang giữ chỗ hoặc đã thanh toán.")
         if not booking.category_id:
             raise DomainError("Đơn này không gắn loại phòng.")
-        unit = AvailabilityService.free_units(booking).filter(pk=unit_id).first()
-        if unit is None:
-            raise DomainError("Phòng này không thuộc loại phòng của đơn hoặc đã được xếp cho khách khác.",
+        if len(set(ids)) != booking.rooms_count:
+            raise DomainError(f"Đơn này đặt {booking.rooms_count} phòng – hãy chọn đúng {booking.rooms_count} phòng khác nhau.",
+                              "wrong_unit_count")
+        units = list(AvailabilityService.free_units(booking).filter(pk__in=ids))
+        if len(units) != len(set(ids)):
+            raise DomainError("Có phòng không thuộc loại phòng của đơn hoặc đã được xếp cho khách khác.",
                               "unit_busy", 409)
-        booking.unit, booking.assigned_at = unit, timezone.now()
+        units.sort(key=lambda u: u.code)
+        booking.unit, booking.assigned_at = units[0], timezone.now()
         booking.save(update_fields=["unit", "assigned_at", "updated_at"])
+        booking.units.set(units)
         NotificationService.unit_assigned(booking)
         return booking

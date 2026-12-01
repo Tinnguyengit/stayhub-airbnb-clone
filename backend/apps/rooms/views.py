@@ -122,12 +122,18 @@ class RoomViewSet(viewsets.ReadOnlyModelViewSet):
         Booking.expire_unpaid()
         cat_id = request.query_params.get("category_id")
         cat = room.categories.filter(pk=cat_id, is_active=True).first() if cat_id else None
-        data = PricingService.quote(room, ci, co, cat).as_dict()
+        try:
+            n_rooms = max(1, min(int(request.query_params.get("rooms") or 1), 10))
+        except ValueError:
+            n_rooms = 1
+        data = PricingService.quote(room, ci, co, cat, n_rooms).as_dict()
         data["available"] = (AvailabilityService.category_available(cat, ci, co) if cat
                              else AvailabilityService.is_available(room, ci, co))
         if cat:
             data["category_id"] = cat.id
             data["free_units"] = AvailabilityService.free_count(cat, ci, co)
+            data["available"] = data["free_units"] >= n_rooms
+            data["rooms"] = n_rooms
         return Response(data)
 
     @action(detail=True, methods=["get"], url_path="availability")

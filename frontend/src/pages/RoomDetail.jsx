@@ -178,7 +178,7 @@ function MobileBookBar({ room, cat, summary, pulse, onOpen }) {
     <div className="fixed inset-x-0 bottom-0 z-50 border-t border-stone-200 bg-white/95 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_-8px_30px_rgba(0,0,0,0.08)] backdrop-blur lg:hidden">
       <div className="mx-auto flex max-w-3xl items-center gap-3">
         <div key={pulse} className="min-w-0 flex-1 animate-fade-up">
-          <p className="truncate text-xs font-medium text-stone-500">{cat?.name || room.title}</p>
+          <p className="truncate text-xs font-medium text-stone-500">{summary?.rooms > 1 ? `${summary.rooms} × ` : ''}{cat?.name || room.title}</p>
           {nights ? (
             <p className="truncate"><b className="text-lg">{formatVND(summary.grand)}</b> <span className="text-sm text-stone-500">· {nights} {tr('đêm', 'nights')}</span></p>
           ) : (

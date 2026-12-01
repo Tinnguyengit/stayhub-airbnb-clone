@@ -166,8 +166,8 @@ export default function ChatWidget() {
             <textarea ref={inputRef} rows={1} value={text} maxLength={500}
               onChange={(e) => setText(e.target.value)}
               onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
-              placeholder={roomId ? tr('Hỏi về chỗ ở này hoặc tìm chỗ khác...', 'Ask about this stay or search others...') : tr('Ví dụ: Nha Trang 24–26/12, 4 người, có hồ bơi', 'e.g. Nha Trang Dec 24–26, 4 people, pool')}
-              className="max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-stone-900" />
+              placeholder={roomId ? tr('Hỏi về chỗ ở này...', 'Ask about this stay...') : tr('VD: Nha Trang 24–26/12, 4 người', 'e.g. Nha Trang Dec 24–26, 4 people')}
+              className={`no-scrollbar max-h-28 min-h-[42px] flex-1 resize-none rounded-2xl border border-stone-300 bg-white px-3.5 py-2.5 text-sm outline-none placeholder:truncate placeholder:text-xs placeholder:leading-5 focus:border-stone-900 ${text ? 'overflow-y-auto' : 'overflow-hidden whitespace-nowrap'}`} />
             <button type="submit" disabled={!text.trim() || busy} aria-label={tr('Gửi', 'Send')}
               className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-gradient-to-r from-brand-600 to-pink-600 text-white transition disabled:opacity-40">
               <SendHorizontal className="h-5 w-5" />

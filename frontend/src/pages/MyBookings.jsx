@@ -71,11 +71,11 @@ export default function MyBookings() {
                   <p className="text-sm text-stone-500">{b.room.city} {tr('· Mã đơn #', '· Booking #')}{b.id}</p>
                   <p className="mt-2 flex items-center gap-2 text-sm"><CalendarDays className="h-4 w-4" />{formatDate(b.check_in)} → {formatDate(b.check_out)} · {b.nights} {tr('đêm', 'nights')}</p>
                   <p className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-stone-600">
-                    {b.category && <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{b.category.name}</span>}
+                    {b.category && <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{b.rooms_count > 1 && <b>{b.rooms_count} ×</b>}{b.category.name}</span>}
                     <span className="flex items-center gap-1"><Users className="h-4 w-4" />{guestsText(b)}</span>
                     <span className="flex items-center gap-1"><Wallet className="h-4 w-4" />{b.payment_method_display}</span>
                     {b.unit
-                      ? <span className="flex items-center gap-1 font-medium text-emerald-700"><DoorOpen className="h-4 w-4" />{tr('Phòng', 'Room')} {b.unit.code}</span>
+                      ? <span className="flex items-center gap-1 font-medium text-emerald-700"><DoorOpen className="h-4 w-4" />{b.rooms_count > 1 ? tr('Các phòng', 'Rooms') : tr('Phòng', 'Room')} {(b.units?.length ? b.units : [b.unit]).map((u) => u.code).join(', ')}</span>
                       : ['confirmed', 'paid'].includes(b.status) && <span className="flex items-center gap-1 text-stone-500"><DoorOpen className="h-4 w-4" />{tr('Chủ nhà đang xếp phòng', 'Host is assigning your room')}</span>}
                   </p>
                   <p className="mt-1 text-sm">{tr('Tổng tiền:', 'Total:')} <b>{formatVND(b.total_price)}</b>

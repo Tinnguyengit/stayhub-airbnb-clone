@@ -62,7 +62,7 @@ class RevenueReportService:
         agg = {r["booking__room"]: r for r in
                pays.values("booking__room").annotate(
                    revenue=NET, bookings=Count("booking", distinct=True),
-                   nights=Sum("booking__nights"))}
+                   nights=Sum(F("booking__nights") * F("booking__rooms_count")))}
         rows = []
         rooms = self._rooms().annotate(
             avg_rating=Avg("reviews__rating"),

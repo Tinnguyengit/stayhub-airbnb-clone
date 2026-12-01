@@ -47,6 +47,11 @@ class Booking(TimeStampedModel):
                                  blank=True, related_name="bookings", verbose_name="Loại phòng")
     unit = models.ForeignKey("rooms.RoomUnit", on_delete=models.SET_NULL, null=True, blank=True,
                              related_name="bookings", verbose_name="Phòng được xếp")
+    # Số phòng khách đặt (cùng một loại phòng); chủ nhà xếp đủ chừng ấy phòng cụ thể vào `units`.
+    # `unit` giữ phòng đầu tiên để tương thích với các màn hình / báo cáo cũ.
+    rooms_count = models.PositiveSmallIntegerField("Số phòng", default=1)
+    units = models.ManyToManyField("rooms.RoomUnit", blank=True, related_name="assigned_bookings",
+                                   verbose_name="Các phòng được xếp")
     adults = models.PositiveSmallIntegerField("Người lớn", default=1)
     children = models.PositiveSmallIntegerField("Trẻ em dưới 17 tuổi", default=0)
     has_pets = models.BooleanField("Mang thú cưng", default=False)

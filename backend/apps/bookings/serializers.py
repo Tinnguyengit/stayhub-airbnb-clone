@@ -15,6 +15,7 @@ class BookingCreateSerializer(serializers.Serializer):
     adults = serializers.IntegerField(min_value=1, required=False)
     children = serializers.IntegerField(min_value=0, max_value=10, default=0)
     has_pets = serializers.BooleanField(default=False)
+    rooms = serializers.IntegerField(min_value=1, max_value=10, default=1)
     payment_method = serializers.ChoiceField(choices=Booking.PaymentMethod.choices, required=False)
     note = serializers.CharField(max_length=500, required=False, allow_blank=True)
 
@@ -23,6 +24,7 @@ class BookingSerializer(serializers.ModelSerializer):
     room = RoomListSerializer(read_only=True)
     category = serializers.SerializerMethodField()
     unit = serializers.SerializerMethodField()
+    units = serializers.SerializerMethodField()
     payment_method_display = serializers.CharField(source="get_payment_method_display", read_only=True)
     hold_expires_at = serializers.DateTimeField(read_only=True)
     guest = PublicUserSerializer(read_only=True)
@@ -33,7 +35,7 @@ class BookingSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Booking
-        fields = ["id", "room", "guest", "category", "unit", "check_in", "check_out",
+        fields = ["id", "room", "guest", "category", "unit", "units", "rooms_count", "check_in", "check_out",
                   "num_guests", "adults", "children", "has_pets", "nights",
                   "price_per_night", "cleaning_fee", "service_fee", "total_price",
                   "status", "status_display", "payment_method", "payment_method_display",
@@ -48,6 +50,10 @@ class BookingSerializer(serializers.ModelSerializer):
     def get_unit(self, obj) -> dict | None:
         u = obj.unit
         return {"id": u.id, "code": u.code, "floor": u.floor} if u else None
+
+    def get_units(self, obj) -> list[dict]:
+        us = sorted(obj.units.all(), key=lambda u: u.code) or ([obj.unit] if obj.unit else [])
+        return [{"id": u.id, "code": u.code, "floor": u.floor} for u in us]
 
     def get_payment(self, obj) -> dict | None:
         p = obj.payments.order_by("-created_at").first()

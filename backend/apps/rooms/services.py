@@ -10,7 +10,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from django.apps import apps
 from django.conf import settings
-from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery, Value
+from django.db.models import Count, F, IntegerField, OuterRef, Q, Subquery, Sum, Value
 from django.db.models.functions import Coalesce
 
 from apps.common.exceptions import DomainError
@@ -53,12 +53,14 @@ class AvailabilityService:
         """Số phòng cụ thể còn trống của loại phòng trong khoảng ngày."""
         if cls.overlapping_blocks(category.room, check_in, check_out).exists():
             return 0
-        busy = cls._overlap(check_in, check_out, exclude_id, category=category).count()
+        # mỗi đơn chiếm `rooms_count` phòng của loại phòng
+        busy = cls._overlap(check_in, check_out, exclude_id, category=category) \
+            .aggregate(n=Sum("rooms_count"))["n"] or 0
         return max(cls.unit_count(category) - busy, 0)
 
     @classmethod
-    def category_available(cls, category, check_in, check_out, exclude_id=None):
-        return category.is_active and cls.free_count(category, check_in, check_out, exclude_id) > 0
+    def category_available(cls, category, check_in, check_out, exclude_id=None, need=1):
+        return category.is_active and cls.free_count(category, check_in, check_out, exclude_id) >= max(need, 1)
 
     @classmethod
     def is_available(cls, room, check_in, check_out, exclude_id=None):
@@ -73,10 +75,11 @@ class AvailabilityService:
     def free_units(cls, booking):
         """Các phòng cụ thể có thể xếp cho đơn (không trùng lịch với đơn khác đã được xếp)."""
         RoomUnit = _model("rooms", "RoomUnit")
-        busy = cls._overlap(booking.check_in, booking.check_out, booking.id,
-                            unit__isnull=False, category=booking.category).values("unit_id")
+        others = cls._overlap(booking.check_in, booking.check_out, booking.id, category=booking.category)
+        busy_multi = RoomUnit.objects.filter(assigned_bookings__in=others).values("id")
+        busy_single = others.filter(unit__isnull=False).values("unit_id")
         return RoomUnit.objects.filter(category=booking.category, is_active=True) \
-            .exclude(id__in=busy).order_by("code")
+            .exclude(id__in=busy_multi).exclude(id__in=busy_single).order_by("code")
 
     @staticmethod
     def validate_dates(check_in: date, check_out: date):
@@ -100,7 +103,7 @@ class AvailabilityService:
             n=Count("units", filter=Q(units__is_active=True))))
         bookings = list(Booking.objects.filter(room=room, check_out__gt=today, check_in__lt=horizon,
                                                status__in=Booking.BLOCKING_STATUSES)
-                        .values("category_id", "check_in", "check_out"))
+                        .values("category_id", "check_in", "check_out", "rooms_count"))
         blocks = list(room.blocked_dates.filter(end_date__gte=today).values("start_date", "end_date"))
         ranges = [{"start": b["start_date"], "end": b["end_date"], "type": "blocked"} for b in blocks]
 
@@ -108,7 +111,7 @@ class AvailabilityService:
             if not cats:
                 return any(b["check_in"] <= d < b["check_out"] for b in bookings)
             for c in cats:
-                used = sum(1 for b in bookings
+                used = sum(b["rooms_count"] or 1 for b in bookings
                            if b["category_id"] == c.id and b["check_in"] <= d < b["check_out"])
                 if used < c.n:
                     return False
@@ -129,8 +132,8 @@ class AvailabilityService:
         return sorted(ranges, key=lambda r: r["start"])
 
     @classmethod
-    def filter_available_rooms(cls, queryset, check_in, check_out):
-        """Giữ lại căn hộ còn ít nhất một loại phòng có phòng trống trong khoảng ngày."""
+    def filter_available_rooms(cls, queryset, check_in, check_out, need=1):
+        """Giữ lại căn hộ còn ít nhất một loại phòng có đủ `need` phòng trống trong khoảng ngày."""
         Booking = cls._booking_model()
         RoomCategory = _model("rooms", "RoomCategory")
         RoomUnit = _model("rooms", "RoomUnit")
@@ -138,11 +141,11 @@ class AvailabilityService:
                  .values("category").annotate(n=Count("id")).values("n"))
         busy = (Booking.objects.filter(category=OuterRef("pk"), status__in=Booking.BLOCKING_STATUSES,
                                        check_in__lt=check_out, check_out__gt=check_in)
-                .values("category").annotate(n=Count("id")).values("n"))
+                .values("category").annotate(n=Sum("rooms_count")).values("n"))
         free_cats = (RoomCategory.objects.filter(is_active=True)
                      .annotate(u=Coalesce(Subquery(units, output_field=IntegerField()), Value(0)),
                                b=Coalesce(Subquery(busy, output_field=IntegerField()), Value(0)))
-                     .filter(u__gt=F("b")).values("room_id"))
+                     .filter(u__gte=F("b") + max(need, 1)).values("room_id"))
         busy_block = _model("rooms", "BlockedDate").objects.filter(
             start_date__lt=check_out, end_date__gte=check_in).values("room_id")
         return queryset.filter(id__in=free_cats).exclude(id__in=busy_block)
@@ -164,11 +167,13 @@ class PriceQuote:
 
 class PricingService:
     @staticmethod
-    def quote(room, check_in, check_out, category=None) -> PriceQuote:
+    def quote(room, check_in, check_out, category=None, rooms=1) -> PriceQuote:
+        """Tiền phòng = giá loại phòng × số đêm × số phòng; phí dọn dẹp tính theo từng phòng."""
+        rooms = max(int(rooms or 1), 1)
         nights = (check_out - check_in).days
         price = Decimal(str(category.price_per_night if category else room.price_per_night))
-        cleaning = Decimal(str(room.cleaning_fee))
-        subtotal = price * nights
+        cleaning = Decimal(str(room.cleaning_fee)) * rooms
+        subtotal = price * nights * rooms
         rate = Decimal(str(settings.SERVICE_FEE_RATE))
         service_fee = (subtotal * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
         total = subtotal + cleaning + service_fee

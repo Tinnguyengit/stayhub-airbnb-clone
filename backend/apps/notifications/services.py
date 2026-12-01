@@ -34,7 +34,7 @@ class NotificationService:
     @classmethod
     def unit_assigned(cls, booking):
         return cls.notify(booking.guest, Notification.Kind.ASSIGNED,
-                          f"Đã xếp phòng {booking.unit.code} cho đơn #{booking.id}",
+                          f"Đã xếp phòng {', '.join(sorted(u.code for u in booking.units.all()) or [booking.unit.code])} cho đơn #{booking.id}",
                           f"{booking.room.title} – {booking.category.name}. "
                           f"Nhận phòng ngày {booking.check_in:%d/%m/%Y}.",
                           booking, "/trips")

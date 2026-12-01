@@ -14,7 +14,7 @@ from .services import BookingService
 
 def base_qs():
     return Booking.objects.select_related("room", "guest", "review", "category", "unit") \
-        .prefetch_related("room__images", "payments")
+        .prefetch_related("room__images", "payments", "units")
 
 
 class BookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
@@ -108,10 +108,12 @@ class HostBookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
         return Response([{"id": u.id, "code": u.code, "floor": u.floor}
                          for u in AvailabilityService.free_units(booking)])
 
-    @extend_schema(request=inline_serializer("AssignUnit", {"unit_id": serializers.IntegerField()}))
+    @extend_schema(request=inline_serializer("AssignUnit", {"unit_id": serializers.IntegerField(required=False),
+                                                           "unit_ids": serializers.ListField(child=serializers.IntegerField(), required=False)}))
     @action(detail=True, methods=["post"], url_path="assign-unit")
     def assign_unit(self, request, pk=None):
-        booking = BookingService.assign_unit(self.get_object(), request.data.get("unit_id"))
+        booking = BookingService.assign_unit(self.get_object(), request.data.get("unit_id"),
+                                             request.data.get("unit_ids"))
         return self._respond(base_qs().get(pk=booking.pk))
 
     @extend_schema(request=None)

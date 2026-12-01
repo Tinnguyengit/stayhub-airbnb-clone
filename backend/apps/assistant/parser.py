@@ -151,6 +151,11 @@ def parse(text: str, today: date | None = None) -> dict:
             or re.search(r"\b(mang|dem|dan|kem|co|voi)( theo)? (cho|meo)\b", t)) and not re.search(r"\bkhong (mang|co) (thu cung|cho|meo)", t):
         s["pets"] = True
 
+    # --- số phòng (không nhầm với “phòng ngủ” / “phòng tắm”)
+    m = re.search(r"(\d{1,2})\s*(?:phong|can phong|rooms?)\b(?!\s*(?:ngu|tam|khach|bedroom))", t)
+    if m and 1 <= int(m.group(1)) <= 10:
+        s["rooms"] = int(m.group(1))
+
     # --- ngân sách mỗi đêm
     unit = r"(tr|trieu|k|nghin|ngan|million|m|cu|d|dong|vnd)?"
     m = re.search(rf"(?:duoi|toi da|khong qua|max|under|below|less than|up to|<=?|"

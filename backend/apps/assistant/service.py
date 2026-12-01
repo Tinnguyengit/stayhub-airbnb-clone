@@ -22,7 +22,7 @@ from .parser import parse
 
 log = logging.getLogger(__name__)
 
-SLOT_KEYS = ["city", "check_in", "check_out", "nights", "adults", "children", "pets",
+SLOT_KEYS = ["city", "check_in", "check_out", "nights", "adults", "children", "pets", "rooms",
              "min_price", "max_price", "room_type", "amenities", "ordering"]
 
 T = {
@@ -41,7 +41,7 @@ T = {
         "room_policy": "Trẻ em dưới 17 tuổi: {kids}. Thú cưng: {pets}. Thanh toán: {pay}.",
         "yes": "được nhận", "no": "không nhận",
         "pay": {"vnpay": "VNPay", "bank": "chuyển khoản VietQR", "cash": "trả tại chỗ"},
-        "crit": {"city": "tại {v}", "dates": "từ {a} đến {b}", "nights": "{v} đêm", "guests": "{v} khách",
+        "crit": {"city": "tại {v}", "dates": "từ {a} đến {b}", "nights": "{v} đêm", "guests": "{v} khách", "rooms": "{v} phòng",
                  "kids": "có trẻ em", "pets": "cho thú cưng", "max": "dưới {v}/đêm", "min": "từ {v}/đêm",
                  "type": {"entire": "nguyên căn", "private": "phòng riêng", "shared": "phòng chung"},
                  "am": "có {v}"},
@@ -73,7 +73,7 @@ T = {
         "room_policy": "Children under 17: {kids}. Pets: {pets}. Payment: {pay}.",
         "yes": "allowed", "no": "not allowed",
         "pay": {"vnpay": "VNPay", "bank": "VietQR bank transfer", "cash": "pay at property"},
-        "crit": {"city": "in {v}", "dates": "from {a} to {b}", "nights": "{v} nights", "guests": "{v} guests",
+        "crit": {"city": "in {v}", "dates": "from {a} to {b}", "nights": "{v} nights", "guests": "{v} guests", "rooms": "{v} rooms",
                  "kids": "with children", "pets": "pet-friendly", "max": "under {v}/night", "min": "from {v}/night",
                  "type": {"entire": "entire place", "private": "private room", "shared": "shared room"},
                  "am": "with {v}"},
@@ -119,7 +119,7 @@ def _load(state) -> dict:
                 v = date.fromisoformat(str(v))
             except ValueError:
                 continue
-        elif k in ("nights", "adults", "children", "min_price", "max_price"):
+        elif k in ("nights", "adults", "children", "rooms", "min_price", "max_price"):
             try:
                 v = int(v)
             except (TypeError, ValueError):
@@ -231,6 +231,8 @@ class AssistantService:
             q["guests"] = guests
         if slots.get("children"):
             q["children"] = slots["children"]
+        if (slots.get("rooms") or 1) > 1:
+            q["rooms"] = slots["rooms"]
         if slots.get("pets"):
             q["pets"] = "true"
         for k in ("min_price", "max_price", "room_type", "ordering"):
@@ -252,12 +254,19 @@ class AssistantService:
         order = q.get("ordering") or "-avg_rating"
         qs = qs.order_by(order if order != "-avg_rating" else "-avg_rating", "price_per_night")
         guests = (slots.get("adults") or 0) + (slots.get("children") or 0)
+        need = max(slots.get("rooms") or 1, 1)
+        per_room = -(-guests // need) if guests else 0
         # Chọn loại phòng rẻ nhất đủ sức chứa (và còn trống) cho từng căn; giá phải nằm trong ngân sách
         picked = []
         for r in qs[:60]:
-            cats = [c for c in r.categories.all() if c.is_active and c.max_guests >= max(guests, 1)]
+            cats = [c for c in r.categories.all() if c.is_active and c.max_guests >= max(per_room, 1)]
             if slots.get("check_in") and slots.get("check_out"):
-                cats = [c for c in cats if AvailabilityService.category_available(c, slots["check_in"], slots["check_out"])]
+                cats = [c for c in cats if AvailabilityService.category_available(
+                    c, slots["check_in"], slots["check_out"], need=need)]
+            elif need > 1:
+                cats = [c for c in cats if AvailabilityService.unit_count(c) >= need]
+            if need > 1 and not cats:
+                continue
             best = min(cats, key=lambda c: c.price_per_night) if cats else None
             price = best.price_per_night if best else r.price_per_night
             if slots.get("max_price") and price > slots["max_price"]:
@@ -281,6 +290,8 @@ class AssistantService:
                 params["children"] = slots["children"]
             if slots.get("pets"):
                 params["pets"] = "true"
+            if need > 1:
+                params["rooms"] = need
             rooms.append({
                 "id": r.id, "title": r.title, "city": r.city, "image": url,
                 "price": int(best.price_per_night if best else r.price_per_night),
@@ -306,6 +317,8 @@ class AssistantService:
         g = (slots.get("adults") or 0) + (slots.get("children") or 0)
         if g:
             out.append(c["guests"].format(v=g))
+        if (slots.get("rooms") or 1) > 1:
+            out.append(c["rooms"].format(v=slots["rooms"]))
         if slots.get("children"):
             out.append(c["kids"])
         if slots.get("pets"):
