@@ -193,3 +193,45 @@ class BankOnlySwitchTests(BaseAPITest):
         r = self.client.post("/api/bookings/", {"room_id": self.room.id, "check_in": d(10), "check_out": d(12),
                                                 "adults": 1, "payment_method": "bank"})
         self.assertEqual(r.status_code, 201)
+
+
+class CheckOutTests(BaseAPITest):
+    """Chủ nhà xác nhận khách trả phòng -> đơn hoàn thành, phòng trống trở lại."""
+
+    def _paid(self, ci, co):
+        return Booking.objects.create(guest=self.guest, room=self.room, category=self.cat, unit=self.unit,
+                                      check_in=ci, check_out=co, num_guests=1, nights=(co - ci).days,
+                                      price_per_night=500000, total_price=500000 * (co - ci).days,
+                                      status=Booking.Status.PAID)
+
+    def test_early_check_out_frees_remaining_nights(self):
+        from datetime import date as _d
+        today = _d.today()
+        b = self._paid(today - timedelta(days=1), today + timedelta(days=3))
+        self.login(self.guest2)
+        r = self.client.post("/api/bookings/", {"room_id": self.room.id, "check_in": str(today + timedelta(days=1)),
+                                                "check_out": str(today + timedelta(days=2)), "adults": 1, "payment_method": "vnpay"})
+        self.assertEqual(r.status_code, 409)                  # đang có khách ở
+        self.login(self.host)
+        r = self.client.post(f"/api/host/bookings/{b.id}/check-out/")
+        self.assertEqual((r.status_code, r.data["status"]), (200, "completed"))
+        b.refresh_from_db()
+        self.assertEqual(b.check_out, today)
+        self.assertIsNotNone(b.checked_out_at)
+        self.assertTrue(Notification.objects.filter(user=self.guest, booking=b, kind="system").exists())
+        self.login(self.guest2)
+        r = self.client.post("/api/bookings/", {"room_id": self.room.id, "check_in": str(today + timedelta(days=1)),
+                                                "check_out": str(today + timedelta(days=2)), "adults": 1, "payment_method": "vnpay"})
+        self.assertEqual(r.status_code, 201)                  # phòng đã trống
+
+    def test_check_out_rules(self):
+        from datetime import date as _d
+        today = _d.today()
+        future = self._paid(today + timedelta(days=5), today + timedelta(days=7))
+        self.login(self.host)
+        self.assertEqual(self.client.post(f"/api/host/bookings/{future.id}/check-out/").status_code, 400)  # chưa đến
+        due = self._paid(today - timedelta(days=2), today)
+        self.assertEqual(self.client.get("/api/host/bookings/?in_house=1").data["count"], 1)
+        self.assertGreaterEqual(self.client.get("/api/notifications/badges/").data["bookings"], 1)
+        self.login(self.guest2)
+        self.assertIn(self.client.post(f"/api/host/bookings/{due.id}/check-out/").status_code, (403, 404))

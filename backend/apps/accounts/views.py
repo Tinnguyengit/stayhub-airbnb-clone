@@ -2,6 +2,7 @@ from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import generics, serializers, mixins, permissions, status, viewsets
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
 from rest_framework_simplejwt.tokens import RefreshToken
@@ -11,7 +12,7 @@ from apps.common.permissions import IsAdminRole
 
 from .models import User
 from .password_reset import PasswordResetService
-from .serializers import (PasswordResetConfirmSerializer, PasswordResetRequestSerializer,
+from .serializers import (AvailabilitySerializer, PasswordResetConfirmSerializer, email_taken, phone_taken, PasswordResetRequestSerializer,
                           AdminUserSerializer, ChangePasswordSerializer,
                           LoginSerializer, RegisterSerializer, UserSerializer)
 
@@ -99,7 +100,7 @@ class PasswordResetRequestView(APIView):
     def post(self, request):
         s = PasswordResetRequestSerializer(data=request.data)
         s.is_valid(raise_exception=True)
-        return Response(PasswordResetService.request(s.validated_data["email"]))
+        return Response(PasswordResetService.request(s.validated_data["email"], s.validated_data.get("role") or None))
 
 
 class PasswordResetConfirmView(APIView):
@@ -112,5 +113,21 @@ class PasswordResetConfirmView(APIView):
         s = PasswordResetConfirmSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         d = s.validated_data
-        PasswordResetService.confirm(d["email"], d["code"], d["new_password"])
+        PasswordResetService.confirm(d["email"], d["code"], d["new_password"], d.get("role") or None)
         return Response({"detail": "Đặt lại mật khẩu thành công. Hãy đăng nhập bằng mật khẩu mới."})
+
+
+class AccountAvailabilityView(APIView):
+    """POST /api/auth/check-availability/ – email / SĐT đã có tài khoản CÙNG vai trò chưa (dùng cho form đăng ký)."""
+    permission_classes = [permissions.AllowAny]
+    authentication_classes = []
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "availability"
+
+    @extend_schema(request=AvailabilitySerializer, responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        s = AvailabilitySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        return Response({"email_taken": bool(d.get("email")) and email_taken(d["email"], d["role"]),
+                         "phone_taken": bool(d.get("phone")) and phone_taken(d["phone"], d["role"])})

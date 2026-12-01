@@ -5,6 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>StayHub – Đặt phòng & căn hộ dịch vụ</title>
+    <script>
+      // Áp giao diện sáng/tối trước khi React chạy để tránh nháy trắng
+      try { var t = localStorage.getItem('stayhub.theme') || 'system';
+        if (t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.classList.add('dark');
+        var l = localStorage.getItem('stayhub.lang'); if (l) document.documentElement.lang = l; } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

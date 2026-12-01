@@ -7,8 +7,9 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from apps.accounts.views import (AdminUserViewSet, ChangePasswordView, LoginView,
-                                 LogoutView, MeView, PasswordResetConfirmView,
+                                 AccountAvailabilityView, LogoutView, MeView, PasswordResetConfirmView,
                                  PasswordResetRequestView, RegisterView)
+from apps.assistant.views import AssistantChatView
 from apps.bookings.views import BookingViewSet, HostBookingViewSet
 from apps.notifications.views import NotificationViewSet
 from apps.payments.views import HostPayoutView
@@ -37,6 +38,7 @@ auth_urls = [
     path("me/", MeView.as_view(), name="me"),
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
     path("password-reset/", PasswordResetRequestView.as_view(), name="password-reset"),
+    path("check-availability/", AccountAvailabilityView.as_view(), name="check-availability"),
     path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
 ]
 
@@ -46,6 +48,7 @@ urlpatterns = [
     path("api/payments/", include("apps.payments.urls")),
     path("api/reports/", include("apps.reports.urls")),
     path("api/host/payout/", HostPayoutView.as_view(), name="host-payout"),
+    path("api/assistant/chat/", AssistantChatView.as_view(), name="assistant-chat"),
     path("api/", include(router.urls)),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),

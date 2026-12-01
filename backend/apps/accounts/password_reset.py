@@ -21,12 +21,22 @@ def _hash(code: str) -> str:
     return hmac.new(settings.SECRET_KEY.encode(), code.encode(), hashlib.sha256).hexdigest()
 
 
+def _accounts(email, role=None):
+    qs = User.objects.filter(email__iexact=(email or "").strip(), is_active=True)
+    return list(qs.filter(role=role) if role else qs)
+
+
 class PasswordResetService:
     @staticmethod
-    def request(email: str) -> dict:
-        """Luôn trả cùng một thông điệp để không lộ email nào đã đăng ký."""
+    def request(email: str, role: str | None = None) -> dict:
+        """Luôn trả cùng một thông điệp để không lộ email nào đã đăng ký.
+        Nếu email có nhiều tài khoản (khác vai trò) thì yêu cầu chọn vai trò."""
         result = {"detail": GENERIC}
-        user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
+        users = _accounts(email, role)
+        if len(users) > 1:
+            raise ValidationError({"code": "role_required", "roles": sorted(u.role for u in users),
+                                   "detail": "Email này có nhiều tài khoản – hãy chọn tài khoản cần đặt lại mật khẩu."})
+        user = users[0] if users else None
         if not user:
             return result
         last = user.reset_codes.first()
@@ -57,11 +67,12 @@ class PasswordResetService:
         return result
 
     @staticmethod
-    def confirm(email: str, code: str, new_password: str) -> None:
+    def confirm(email: str, code: str, new_password: str, role: str | None = None) -> None:
         bad = "Mã xác nhận không đúng hoặc đã hết hạn."
         error = None
         with transaction.atomic():   # lỗi được ném SAU khi commit để giữ số lần nhập sai
-            user = User.objects.filter(email__iexact=email.strip(), is_active=True).first()
+            users = _accounts(email, role)
+            user = users[0] if len(users) == 1 else None
             rc = user.reset_codes.select_for_update().filter(used=False).first() if user else None
             if not rc or not rc.is_usable:
                 error = bad

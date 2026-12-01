@@ -53,6 +53,7 @@ class Booking(TimeStampedModel):
     payment_method = models.CharField(max_length=10, choices=PaymentMethod.choices,
                                       default=PaymentMethod.VNPAY)
     assigned_at = models.DateTimeField(null=True, blank=True)
+    checked_out_at = models.DateTimeField("Chủ nhà xác nhận trả phòng", null=True, blank=True)
     check_in = models.DateField("Ngày nhận phòng")
     check_out = models.DateField("Ngày trả phòng")
     num_guests = models.PositiveSmallIntegerField("Số khách", default=1)
@@ -108,6 +109,21 @@ class Booking(TimeStampedModel):
         self.status = self.Status.COMPLETED
         self.save(update_fields=["status", "updated_at"])
 
+    def check_out_guest(self, today=None):
+        """Chủ nhà xác nhận khách đã trả phòng: đơn HOÀN THÀNH, phòng trống trở lại.
+        Trả phòng sớm -> rút ngày trả phòng về hôm nay để các đêm còn lại được bán cho khách khác."""
+        today = today or date.today()
+        self._require(self.Status.PAID)
+        if self.check_in > today:
+            raise DomainError("Khách chưa đến ngày nhận phòng.")
+        fields = ["status", "checked_out_at", "updated_at"]
+        if self.check_out > today:
+            self.check_out = max(today, self.check_in + timedelta(days=1))
+            fields.append("check_out")
+        self.status = self.Status.COMPLETED
+        self.checked_out_at = timezone.now()
+        self.save(update_fields=fields)
+
     def cancel(self, reason=""):
         self._require(*self.ACTIVE_STATUSES)
         if self.check_in <= date.today():
@@ -144,7 +160,8 @@ class Booking(TimeStampedModel):
 
     @classmethod
     def auto_complete(cls):
-        """Tự chuyển các đơn đã thanh toán và đã qua ngày trả phòng sang COMPLETED."""
+        """Đơn đã thanh toán mà QUA ngày trả phòng (chủ nhà quên xác nhận) -> tự HOÀN THÀNH.
+        Trong ngày trả phòng, chủ nhà tự bấm “Khách đã trả phòng”."""
         return cls.objects.filter(status=cls.Status.PAID,
-                                  check_out__lte=date.today()).update(
+                                  check_out__lt=date.today()).update(
             status=cls.Status.COMPLETED, updated_at=timezone.now())

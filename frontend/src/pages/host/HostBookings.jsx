@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Banknote, CalendarCheck, Check, DoorOpen, X } from 'lucide-react'
+import { Banknote, CalendarCheck, Check, DoorOpen, X, LogOut } from 'lucide-react'
 import { hostApi } from '../../api/services'
 import { errorMessage } from '../../api/client'
 import { Badge, EmptyState, Modal, PageLoader, Pagination, Spinner } from '../../components/ui'
 import { BOOKING_STATUS, formatDate, formatVND, guestsText } from '../../utils/format'
 
-const TABS = [['assign', 'Cần xếp phòng'], ['confirmed', 'Chờ thanh toán'], ['paid', 'Đã thanh toán'],
+const TABS = [['assign', 'Cần xếp phòng'], ['in_house', 'Đang ở / trả phòng'], ['confirmed', 'Chờ thanh toán'], ['paid', 'Đã thanh toán'],
   ['completed', 'Hoàn thành'], ['cancelled', 'Đã hủy'], ['', 'Tất cả']]
 
 export default function HostBookings() {
@@ -20,7 +20,7 @@ export default function HostBookings() {
   const [assigning, setAssigning] = useState(null)
 
   const load = useCallback(() => {
-    const params = tab === 'assign' ? { needs_assign: 1, page } : { status: tab, page }
+    const params = tab === 'assign' ? { needs_assign: 1, page } : tab === 'in_house' ? { in_house: 1, page } : { status: tab, page }
     return hostApi.bookings(params).then(setData)
   }, [tab, page])
   useEffect(() => { load() }, [load])
@@ -64,7 +64,12 @@ export default function HostBookings() {
                         <button className="btn-primary px-3 py-1.5" onClick={() => act(() => hostApi.confirm(b.id), 'Đã xác nhận đơn.')}><Check className="h-4 w-4" />Xác nhận</button>
                         <button className="btn-outline px-3 py-1.5" onClick={() => { setRejecting(b); setReason('') }}><X className="h-4 w-4" />Từ chối</button>
                       </>}
-                      {b.status === 'paid' && new Date(b.check_out) <= new Date() && <button className="btn-outline px-3 py-1.5" onClick={() => act(() => hostApi.complete(b.id), 'Đã hoàn thành.')}>Hoàn thành</button>}
+                      {b.status === 'paid' && new Date(b.check_in) <= new Date() && <button className={`whitespace-nowrap px-3 py-1.5 ${new Date(b.check_out) <= new Date() ? 'btn-primary' : 'btn-outline'}`} title="Xác nhận khách đã trả phòng – phòng sẽ trống để nhận khách mới" onClick={() => {
+                        const early = new Date(b.check_out) > new Date(new Date().toDateString())
+                        if (!window.confirm(early ? `Khách trả phòng sớm (dự kiến ${formatDate(b.check_out)}). Xác nhận trả phòng và mở bán lại các đêm còn lại của phòng ${b.unit?.code || ''}?` : `Xác nhận khách đã trả phòng ${b.unit?.code || ''}? Phòng sẽ trống để nhận khách mới.`)) return
+                        act(() => hostApi.checkOut(b.id), 'Đã xác nhận trả phòng – phòng đã trống.')
+                      }}><LogOut className="h-4 w-4" />Khách đã trả phòng</button>}
+                      {b.status === 'completed' && b.checked_out_at && <span className="whitespace-nowrap text-xs text-emerald-700">Đã trả phòng {formatDate(b.checked_out_at, 'HH:mm dd/MM')}</span>}
                     </div>
                   </td>
                 </tr>

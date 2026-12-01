@@ -9,6 +9,7 @@ import { errorMessage } from '../api/client'
 import { useAuth } from '../context/AuthContext'
 import { PAYMENT_METHODS, formatDate, formatVND, toISO } from '../utils/format'
 import { Spinner } from './ui'
+import { tr } from '../i18n'
 
 const METHOD_ICON = { vnpay: CreditCard, bank: QrCode, cash: Banknote }
 
@@ -57,7 +58,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
 
   const submit = async () => {
     if (!user) return navigate('/login', { state: { from: location } })
-    if (!isGuest) return toast.error('Chỉ tài khoản khách thuê mới được đặt phòng.')
+    if (!isGuest) return toast.error(tr('Chỉ tài khoản khách thuê mới được đặt phòng.', 'Only guest accounts can make bookings.'))
     setLoading(true)
     try {
       const b = await bookingApi.create({
@@ -65,13 +66,13 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
         adults, children, has_pets: pets, payment_method: method, note,
       })
       if (method === 'vnpay') {
-        toast.success('Đã giữ chỗ! Đang chuyển sang VNPay...')
+        toast.success(tr('Đã giữ chỗ! Đang chuyển sang VNPay...', 'Room held! Redirecting to VNPay...'))
         const { payment_url } = await paymentApi.create(b.id, '')
         window.location.href = payment_url
         return
       }
       if (method === 'bank') return navigate(`/pay/bank/${b.id}`)
-      toast.success('Đặt phòng thành công! Bạn thanh toán khi đến nơi.')
+      toast.success(tr('Đặt phòng thành công! Bạn thanh toán khi đến nơi.', 'Booked! You\'ll pay at the property.'))
       navigate(`/my-bookings?highlight=${b.id}`)
     } catch (e) {
       toast.error(errorMessage(e))
@@ -82,54 +83,54 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const canBook = cat && nights > 0 && catAvail?.free_units > 0 && !tooMany && method
   return (
     <div className={className}>
-      <p><span className="text-2xl font-extrabold">{formatVND(cat?.price_per_night ?? room.price_per_night)}</span> <span className="text-stone-500">/ đêm</span></p>
+      <p><span className="text-2xl font-extrabold">{formatVND(cat?.price_per_night ?? room.price_per_night)}</span> <span className="text-stone-500">{tr('/ đêm', '/ night')}</span></p>
 
       <div className="mt-4 rounded-2xl border border-stone-300">
         <DateRangePopover value={range} onChange={setRange} blocked={blocked} months={1} popoverClass="-inset-x-3"
           renderTrigger={({ openAt, from, to, active }) => (
             <div className="grid grid-cols-2 text-left">
-              {[['from', 'Nhận phòng', from], ['to', 'Trả phòng', to]].map(([k, label, d]) => (
+              {[['from', tr('Nhận phòng', 'Check-in'), from], ['to', tr('Trả phòng', 'Check-out'), to]].map(([k, label, d]) => (
                 <button key={k} type="button" data-testid={`date-${k}`} onClick={() => openAt(k)}
                   className={`p-3 text-left ${k === 'from' ? 'rounded-tl-2xl border-r border-stone-300' : 'rounded-tr-2xl'} ${active === k ? 'ring-2 ring-inset ring-stone-900' : ''}`}>
                   <p className="text-[10px] font-bold uppercase">{label}</p>
-                  <p className={`text-sm ${d ? '' : 'text-stone-400'}`}>{d ? formatDate(d) : 'Chọn ngày'}</p>
+                  <p className={`text-sm ${d ? '' : 'text-stone-400'}`}>{d ? formatDate(d) : tr('Chọn ngày', 'Select date')}</p>
                 </button>
               ))}
             </div>
           )} />
         <div className="border-t border-stone-300 p-3">
-          <p className="text-[10px] font-bold uppercase">Loại phòng</p>
+          <p className="text-[10px] font-bold uppercase">{tr('Loại phòng', 'Room type')}</p>
           <select className="w-full bg-transparent text-sm outline-none" value={cat?.id} onChange={(e) => onCategory(Number(e.target.value))}>
             {room.categories.map((c) => {
               const a = avail?.find((x) => x.category_id === c.id)
-              return <option key={c.id} value={c.id}>{c.name} · {formatVND(c.price_per_night)}{a ? (a.free_units ? ` · còn ${a.free_units} phòng` : ' · hết phòng') : ''}</option>
+              return <option key={c.id} value={c.id}>{c.name} · {formatVND(c.price_per_night)}{a ? (a.free_units ? tr(` · còn ${a.free_units} phòng`, ` · ${a.free_units} left`) : tr(' · hết phòng', ' · sold out')) : ''}</option>
             })}
           </select>
         </div>
         <div className="relative border-t border-stone-300" ref={guestRef}>
           <button type="button" className="w-full p-3 text-left" onClick={() => setShowGuests(!showGuests)}>
-            <p className="text-[10px] font-bold uppercase">Khách</p>
-            <p className="text-sm">{adults} người lớn{children ? `, ${children} trẻ em` : ''}{pets ? ', thú cưng' : ''}</p>
+            <p className="text-[10px] font-bold uppercase">{tr('Khách', 'Guests')}</p>
+            <p className="text-sm">{adults} {tr('người lớn', adults > 1 ? 'adults' : 'adult')}{children ? tr(`, ${children} trẻ em`, `, ${children} ${children > 1 ? 'children' : 'child'}`) : ''}{pets ? tr(', thú cưng', ', pets') : ''}</p>
           </button>
           {showGuests && (
             <div className="absolute inset-x-0 top-full z-20 mt-1 space-y-4 rounded-2xl border border-stone-200 bg-white p-4 shadow-[var(--shadow-lift)]">
-              <Counter label="Người lớn" hint="Từ 17 tuổi trở lên" value={adults} min={1} max={cat?.max_guests || 16} onChange={setAdults} />
-              <Counter label="Trẻ em" hint={room.allow_children ? 'Dưới 17 tuổi' : 'Chỗ nghỉ không nhận trẻ em'} icon={Baby}
+              <Counter label={tr('Người lớn', 'Adults')} hint={tr('Từ 17 tuổi trở lên', 'Age 17 or above')} value={adults} min={1} max={cat?.max_guests || 16} onChange={setAdults} />
+              <Counter label={tr('Trẻ em', 'Children')} hint={room.allow_children ? tr('Dưới 17 tuổi', 'Under 17') : tr('Chỗ nghỉ không nhận trẻ em', 'Children not allowed here')} icon={Baby}
                 value={children} min={0} max={room.allow_children ? 10 : 0} onChange={setChildren} />
               <label className={`flex items-center justify-between ${room.allow_pets ? '' : 'opacity-50'}`}>
-                <span><span className="flex items-center gap-1.5 font-medium"><PawPrint className="h-4 w-4" />Mang theo thú cưng</span>
-                  <span className="text-xs text-stone-500">{room.allow_pets ? 'Chủ nhà cho phép' : 'Chỗ nghỉ không cho phép thú cưng'}</span></span>
+                <span><span className="flex items-center gap-1.5 font-medium"><PawPrint className="h-4 w-4" />{tr('Mang theo thú cưng', 'Bringing pets')}</span>
+                  <span className="text-xs text-stone-500">{room.allow_pets ? tr('Chủ nhà cho phép', 'Allowed by host') : tr('Chỗ nghỉ không cho phép thú cưng', 'Pets not allowed here')}</span></span>
                 <input type="checkbox" className="h-5 w-5 accent-brand-600" disabled={!room.allow_pets} checked={pets} onChange={(e) => setPets(e.target.checked)} />
               </label>
             </div>
           )}
         </div>
       </div>
-      {tooMany && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">“{cat.name}” tối đa {cat.max_guests} khách – hãy chọn loại phòng lớn hơn.</p>}
+      {tooMany && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-sm text-amber-800">“{cat.name}{tr('” tối đa', '” allows up to')} {cat.max_guests} {tr('khách – hãy chọn loại phòng lớn hơn.', 'guests – please choose a larger room type.')}</p>}
 
       <div className="mt-4">
-        <p className="mb-2 text-sm font-semibold">Phương thức thanh toán</p>
-        {!room.payment_methods.length && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">Chủ nhà chưa thiết lập tài khoản nhận chuyển khoản nên chưa nhận đặt phòng trực tuyến.</p>}
+        <p className="mb-2 text-sm font-semibold">{tr('Phương thức thanh toán', 'Payment method')}</p>
+        {!room.payment_methods.length && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">{tr('Chủ nhà chưa thiết lập tài khoản nhận chuyển khoản nên chưa nhận đặt phòng trực tuyến.', 'The host hasn\'t set up a payout account yet, so online booking is unavailable.')}</p>}
         <div className="space-y-2">
           {room.payment_methods.map((m) => {
             const Icon = METHOD_ICON[m]
@@ -143,24 +144,24 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
           })}
         </div>
       </div>
-      <textarea className="input mt-3" rows={2} placeholder="Lời nhắn cho chủ nhà (không bắt buộc)" value={note} onChange={(e) => setNote(e.target.value)} />
+      <textarea className="input mt-3" rows={2} placeholder={tr('Lời nhắn cho chủ nhà (không bắt buộc)', 'Message to the host (optional)')} value={note} onChange={(e) => setNote(e.target.value)} />
 
       {nights > 0 && cat && (
         <div className="mt-4 space-y-2 text-sm">
-          {catAvail && !catAvail.free_units && <p className="rounded-lg bg-red-50 p-2 text-red-700">“{cat.name}” đã hết phòng trong khoảng ngày này.</p>}
-          <Row label={`${formatVND(cat.price_per_night)} × ${nights} đêm`} value={formatVND(subtotal)} />
-          <Row label="Phí dọn dẹp" value={formatVND(room.cleaning_fee)} />
-          <Row label="Phí dịch vụ (5%)" value={formatVND(service)} />
-          <div className="border-t border-stone-200 pt-2"><Row label={<b>Tổng cộng</b>} value={<b>{formatVND(grand)}</b>} /></div>
+          {catAvail && !catAvail.free_units && <p className="rounded-lg bg-red-50 p-2 text-red-700">“{cat.name}{tr('” đã hết phòng trong khoảng ngày này.', '” is sold out for these dates.')}</p>}
+          <Row label={tr(`${formatVND(cat.price_per_night)} × ${nights} đêm`, `${formatVND(cat.price_per_night)} × ${nights} nights`)} value={formatVND(subtotal)} />
+          <Row label={tr('Phí dọn dẹp', 'Cleaning fee')} value={formatVND(room.cleaning_fee)} />
+          <Row label={tr('Phí dịch vụ (5%)', 'Service fee (5%)')} value={formatVND(service)} />
+          <div className="border-t border-stone-200 pt-2"><Row label={<b>{tr('Tổng cộng', 'Total')}</b>} value={<b>{formatVND(grand)}</b>} /></div>
         </div>
       )}
       <div className="max-lg:sticky max-lg:bottom-0 max-lg:-mx-5 max-lg:border-t max-lg:border-stone-100 max-lg:bg-white max-lg:px-5 max-lg:pb-3">
       <button className="btn-primary mt-4 w-full rounded-xl py-3.5 text-base" disabled={!canBook || loading} onClick={submit}>
         {loading && <Spinner className="h-4 w-4 text-white" />}
-        {!nights ? 'Chọn ngày để đặt phòng' : method === 'cash' ? 'Đặt phòng' : 'Đặt phòng & thanh toán'}
+        {!nights ? tr('Chọn ngày để đặt phòng', 'Select dates to book') : method === 'cash' ? tr('Đặt phòng', 'Book') : tr('Đặt phòng & thanh toán', 'Book & pay')}
       </button>
       <p className="mt-2 text-center text-xs text-stone-500">
-        {method === 'cash' ? 'Không cần trả trước – thanh toán trực tiếp khi nhận phòng.' : 'Phòng được giữ 30 phút để bạn hoàn tất thanh toán.'}
+        {method === 'cash' ? tr('Không cần trả trước – thanh toán trực tiếp khi nhận phòng.', 'No prepayment – pay directly at check-in.') : tr('Phòng được giữ 30 phút để bạn hoàn tất thanh toán.', 'Your room is held for 30 minutes while you pay.')}
       </p>
       </div>
     </div>
@@ -172,9 +173,9 @@ function Counter({ label, hint, value, min, max, onChange, icon: Icon }) {
     <div className="flex items-center justify-between">
       <span><span className="flex items-center gap-1.5 font-medium">{Icon && <Icon className="h-4 w-4" />}{label}</span><span className="text-xs text-stone-500">{hint}</span></span>
       <span className="flex items-center gap-3">
-        <button type="button" aria-label={`Giảm ${label}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={value <= min} onClick={() => onChange(value - 1)}><Minus className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr(`Giảm ${label}`, `Decrease ${label}`)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={value <= min} onClick={() => onChange(value - 1)}><Minus className="h-4 w-4" /></button>
         <span className="w-4 text-center">{value}</span>
-        <button type="button" aria-label={`Tăng ${label}`} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={value >= max} onClick={() => onChange(value + 1)}><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr(`Tăng ${label}`, `Increase ${label}`)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30" disabled={value >= max} onClick={() => onChange(value + 1)}><Plus className="h-4 w-4" /></button>
       </span>
     </div>
   )

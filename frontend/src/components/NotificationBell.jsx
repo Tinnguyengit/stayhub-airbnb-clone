@@ -4,6 +4,7 @@ import { Bell, BedDouble, CheckCheck, CircleX, DoorOpen, Wallet } from 'lucide-r
 import { formatDistanceToNow } from 'date-fns'
 import { vi } from 'date-fns/locale'
 import { notificationApi } from '../api/services'
+import { tr } from '../i18n'
 
 const ICON = { new_booking: BedDouble, payment: Wallet, assigned: DoorOpen, cancelled: CircleX }
 
@@ -44,18 +45,18 @@ export default function NotificationBell() {
 
   return (
     <div className="relative" ref={ref}>
-      <button onClick={toggle} aria-label="Thông báo" className="relative flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:shadow-md">
+      <button onClick={toggle} aria-label={tr('Thông báo', 'Notifications')} className="relative flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:shadow-md">
         <Bell className="h-[18px] w-[18px]" />
         {count > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-[11px] font-bold text-white ring-2 ring-white">{count > 9 ? '9+' : count}</span>}
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-[22rem] max-w-[calc(100vw-2rem)] overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-[var(--shadow-lift)]">
           <div className="flex items-center justify-between border-b border-stone-100 px-4 py-3">
-            <span className="font-semibold">Thông báo</span>
-            {count > 0 && <button className="flex items-center gap-1 text-xs font-medium text-brand-600" onClick={readAll}><CheckCheck className="h-4 w-4" />Đánh dấu đã đọc</button>}
+            <span className="font-semibold">{tr('Thông báo', 'Notifications')}</span>
+            {count > 0 && <button className="flex items-center gap-1 text-xs font-medium text-brand-600" onClick={readAll}><CheckCheck className="h-4 w-4" />{tr('Đánh dấu đã đọc', 'Mark all read')}</button>}
           </div>
           <div className="max-h-96 overflow-auto">
-            {!items ? <p className="p-4 text-sm text-stone-500">Đang tải...</p> : !items.length ? <p className="p-4 text-sm text-stone-500">Chưa có thông báo nào.</p> : items.map((n) => {
+            {!items ? <p className="p-4 text-sm text-stone-500">{tr('Đang tải...', 'Loading...')}</p> : !items.length ? <p className="p-4 text-sm text-stone-500">{tr('Chưa có thông báo nào.', 'No notifications yet.')}</p> : items.map((n) => {
               const Icon = ICON[n.kind] || Bell
               return (
                 <button key={n.id} onClick={() => go(n)} className={`flex w-full gap-3 border-b border-stone-50 px-4 py-3 text-left transition hover:bg-stone-50 ${n.is_read ? '' : 'bg-brand-50/40'}`}>

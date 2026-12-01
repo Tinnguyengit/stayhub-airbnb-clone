@@ -12,18 +12,19 @@ import { EmptyState, Modal, Pagination } from '../components/ui'
 import DateRangePopover from '../components/DateRangePopover'
 import { ROOM_TYPES, formatCompact, formatDate, formatVND, toISO } from '../utils/format'
 import { parseISO } from 'date-fns'
+import { tr } from '../i18n'
 
 const CITIES = ['Hà Nội', 'TP. Hồ Chí Minh', 'Đà Nẵng', 'Đà Lạt', 'Nha Trang', 'Hội An', 'Phú Quốc', 'Sa Pa']
 const FILTER_KEYS = ['min_price', 'max_price', 'room_type', 'bedrooms', 'amenities', 'children', 'pets', 'ordering']
 const CATEGORIES = [
-  { key: 'all', label: 'Tất cả', icon: Sparkles, apply: {} },
-  { key: 'entire', label: 'Toàn bộ căn hộ', icon: HomeIcon, apply: { room_type: 'entire' } },
-  { key: 'private', label: 'Phòng riêng', icon: DoorOpen, apply: { room_type: 'private' } },
-  { key: 'shared', label: 'Phòng chung', icon: Users, apply: { room_type: 'shared' } },
-  { key: 'pool', label: 'Có hồ bơi', icon: Waves, amenity: 'Hồ bơi' },
-  { key: 'pet', label: 'Cho thú cưng', icon: PawPrint, apply: { pets: 'true' } },
-  { key: 'kids', label: 'Hợp với trẻ em', icon: Baby, apply: { children: '1' } },
-  { key: 'big', label: 'Nhóm đông', icon: Building2, apply: { guests: '6' } },
+  { key: 'all', get label() { return tr('Tất cả', 'All') }, icon: Sparkles, apply: {} },
+  { key: 'entire', get label() { return tr('Toàn bộ căn hộ', 'Entire place') }, icon: HomeIcon, apply: { room_type: 'entire' } },
+  { key: 'private', get label() { return tr('Phòng riêng', 'Private room') }, icon: DoorOpen, apply: { room_type: 'private' } },
+  { key: 'shared', get label() { return tr('Phòng chung', 'Shared room') }, icon: Users, apply: { room_type: 'shared' } },
+  { key: 'pool', get label() { return tr('Có hồ bơi', 'With pool') }, icon: Waves, amenity: 'Hồ bơi' },
+  { key: 'pet', get label() { return tr('Cho thú cưng', 'Pet-friendly') }, icon: PawPrint, apply: { pets: 'true' } },
+  { key: 'kids', get label() { return tr('Hợp với trẻ em', 'Kid-friendly') }, icon: Baby, apply: { children: '1' } },
+  { key: 'big', get label() { return tr('Nhóm đông', 'Large groups') }, icon: Building2, apply: { guests: '6' } },
 ]
 
 export default function Home() {
@@ -106,12 +107,12 @@ export default function Home() {
         <div className="container-page relative grid items-center gap-12 pb-16 pt-10 lg:grid-cols-[1.05fr_1fr] lg:pb-24 lg:pt-16">
           <div className="animate-fade-up">
             <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-3 py-1 text-xs font-semibold text-brand-700 backdrop-blur">
-              <Sparkles className="h-3.5 w-3.5" />{stats ? `${stats.rooms}+ chỗ ở tại ${stats.cities} thành phố` : 'Nền tảng lưu trú dành cho bạn'}
+              <Sparkles className="h-3.5 w-3.5" />{stats ? tr(`${stats.rooms}+ chỗ ở tại ${stats.cities} thành phố`, `${stats.rooms}+ stays in ${stats.cities} cities`) : tr('Nền tảng lưu trú dành cho bạn', 'Stays made for you')}
             </span>
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
-              Ở bất cứ đâu,<br />cũng thấy <span className="bg-gradient-to-r from-brand-600 via-pink-500 to-amber-500 bg-clip-text text-transparent">như ở nhà</span>
+              {tr('Ở bất cứ đâu,', 'Stay anywhere,')}<br />{tr('cũng thấy', 'and feel')} <span className="bg-gradient-to-r from-brand-600 via-pink-500 to-amber-500 bg-clip-text text-transparent">{tr('như ở nhà', 'at home')}</span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và thanh toán trực tuyến chỉ trong vài phút.</p>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">{tr('Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và thanh toán trực tuyến chỉ trong vài phút.', 'Apartments, homestays and villas from verified hosts across Vietnam. Pick your dates, book and pay online in minutes.')}</p>
 
 
             <div className="mt-9 flex flex-wrap items-center gap-6 text-sm">
@@ -122,9 +123,9 @@ export default function Home() {
                   ))}
                 </div>
                 <div><p className="flex items-center gap-1 font-bold text-stone-900"><Star className="h-4 w-4 fill-amber-400 text-amber-400" />{stats?.avg_rating || '4.8'}/5</p>
-                  <p className="text-stone-500">từ {stats?.reviews || 0} đánh giá thật</p></div>
+                  <p className="text-stone-500">{tr('từ', 'from')} {stats?.reviews || 0} {tr('đánh giá thật', 'real reviews')}</p></div>
               </div>
-              <div className="flex items-center gap-2 text-stone-600"><ShieldCheck className="h-5 w-5 text-emerald-600" />Chủ nhà đã xác thực</div>
+              <div className="flex items-center gap-2 text-stone-600"><ShieldCheck className="h-5 w-5 text-emerald-600" />{tr('Chủ nhà đã xác thực', 'Verified hosts')}</div>
             </div>
           </div>
 
@@ -138,14 +139,14 @@ export default function Home() {
               <img src={showcase[2].cover_image} alt="" className="h-full w-full object-cover transition duration-700 hover:scale-105" /></Link>}
             {showcase[0] && (
               <div className="absolute left-4 top-16 animate-float rounded-2xl bg-white/95 p-3 pr-5 shadow-[var(--shadow-lift)] backdrop-blur">
-                <p className="text-xs text-stone-500">Được yêu thích nhất</p>
+                <p className="text-xs text-stone-500">{tr('Được yêu thích nhất', 'Guest favourite')}</p>
                 <p className="max-w-[180px] truncate text-sm font-bold">{showcase[0].title}</p>
-                <p className="mt-1 flex items-center gap-1 text-xs"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /><b>{showcase[0].avg_rating?.toFixed(1)}</b> · {formatVND(showcase[0].price_per_night)}/đêm</p>
+                <p className="mt-1 flex items-center gap-1 text-xs"><Star className="h-3.5 w-3.5 fill-amber-400 text-amber-400" /><b>{showcase[0].avg_rating?.toFixed(1)}</b> · {formatVND(showcase[0].price_per_night)}{tr('/đêm', '/night')}</p>
               </div>
             )}
             <div className="absolute bottom-[200px] right-[44%] animate-float rounded-2xl bg-stone-900 p-3 pr-4 text-white shadow-[var(--shadow-lift)] [animation-delay:1.2s]">
-              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"><CreditCard className="h-4 w-4" /></span>Chuyển khoản VietQR</p>
-              <p className="mt-0.5 pl-10 text-xs text-stone-300">An toàn · Xác nhận tức thì</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"><CreditCard className="h-4 w-4" /></span>{tr('Chuyển khoản VietQR', 'VietQR bank transfer')}</p>
+              <p className="mt-0.5 pl-10 text-xs text-stone-300">{tr('An toàn · Xác nhận tức thì', 'Secure · Instant confirmation')}</p>
             </div>
           </div>
         </div>
@@ -155,8 +156,8 @@ export default function Home() {
           <div className="grid gap-1 md:grid-cols-[1.4fr_2fr_1fr_auto] md:items-center">
             <label className="flex items-center gap-3 rounded-full px-4 py-2.5 transition hover:bg-stone-100">
               <MapPin className="h-5 w-5 shrink-0 text-brand-600" />
-              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Địa điểm</span>
-                <input list="cities" className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400" placeholder="Bạn muốn đi đâu?" value={form.location || ''} onChange={set('location')} />
+              <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">{tr('Địa điểm', 'Where')}</span>
+                <input list="cities" className="w-full bg-transparent text-sm outline-none placeholder:text-stone-400" placeholder={tr('Bạn muốn đi đâu?', 'Where are you going?')} value={form.location || ''} onChange={set('location')} />
                 <datalist id="cities">{CITIES.map((c) => <option key={c} value={c} />)}</datalist></div>
             </label>
             <DateRangePopover
@@ -165,18 +166,18 @@ export default function Home() {
               popoverClass="inset-x-0 md:right-auto md:left-0 md:w-max"
               renderTrigger={({ openAt, from, to, active }) => (
                 <div className="grid grid-cols-2 md:border-l md:border-stone-200">
-                  {[['from', 'Nhận phòng', from], ['to', 'Trả phòng', to]].map(([k, label, d]) => (
+                  {[['from', tr('Nhận phòng', 'Check-in'), from], ['to', tr('Trả phòng', 'Check-out'), to]].map(([k, label, d]) => (
                     <button key={k} type="button" onClick={() => openAt(k)}
                       className={`min-w-0 rounded-full px-4 py-2.5 text-left transition hover:bg-stone-100 ${active === k ? 'bg-stone-100 ring-2 ring-stone-900' : ''} ${k === 'to' ? 'border-l border-stone-200' : ''}`}>
                       <span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">{label}</span>
-                      <span className={`block truncate text-sm ${d ? 'text-stone-900' : 'text-stone-400'}`}>{d ? formatDate(d) : 'Thêm ngày'}</span>
+                      <span className={`block truncate text-sm ${d ? 'text-stone-900' : 'text-stone-400'}`}>{d ? formatDate(d) : tr('Thêm ngày', 'Add dates')}</span>
                     </button>
                   ))}
                 </div>
               )} />
             <GuestPicker form={form} setForm={setForm} />
-            <button className="btn-primary h-14 rounded-full px-8 text-base" aria-label="Tìm kiếm">
-              <Search className="h-5 w-5" /><span>Tìm kiếm</span>
+            <button className="btn-primary h-14 rounded-full px-8 text-base" aria-label={tr('Tìm kiếm', 'Search')}>
+              <Search className="h-5 w-5" /><span>{tr('Tìm kiếm', 'Search')}</span>
             </button>
           </div>
         </form>
@@ -187,12 +188,12 @@ export default function Home() {
       {cities.length > 0 && (
         <section className="container-page">
           <div className="mb-6 flex items-end justify-between">
-            <div><p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Điểm đến nổi bật</p>
-              <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">Bạn muốn đi đâu tiếp theo?</h2></div>
+            <div><p className="text-sm font-semibold uppercase tracking-wider text-brand-600">{tr('Điểm đến nổi bật', 'Popular destinations')}</p>
+              <h2 className="mt-1 text-2xl font-bold text-stone-900 sm:text-3xl">{tr('Bạn muốn đi đâu tiếp theo?', 'Where to next?')}</h2></div>
             <div className="hidden gap-2 sm:flex">
-              <button type="button" aria-label="Xem điểm đến trước" disabled={!scrollState.left} onClick={() => scrollCities(-1)}
+              <button type="button" aria-label={tr('Xem điểm đến trước', 'Previous destinations')} disabled={!scrollState.left} onClick={() => scrollCities(-1)}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:border-stone-900 hover:shadow disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-300 disabled:hover:shadow-none"><ChevronLeft className="h-5 w-5" /></button>
-              <button type="button" aria-label="Xem điểm đến tiếp theo" disabled={!scrollState.right} onClick={() => scrollCities(1)}
+              <button type="button" aria-label={tr('Xem điểm đến tiếp theo', 'Next destinations')} disabled={!scrollState.right} onClick={() => scrollCities(1)}
                 className="flex h-10 w-10 items-center justify-center rounded-full border border-stone-300 bg-white transition hover:border-stone-900 hover:shadow disabled:cursor-default disabled:opacity-30 disabled:hover:border-stone-300 disabled:hover:shadow-none"><ChevronRight className="h-5 w-5" /></button>
             </div>
           </div>
@@ -204,7 +205,7 @@ export default function Home() {
                 <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/10 to-transparent" />
                 <div className="absolute bottom-0 p-4 text-white">
                   <p className="text-lg font-bold">{c.city}</p>
-                  <p className="text-xs text-white/80">{c.count} chỗ ở · từ {formatCompact(c.min_price)}đ</p>
+                  <p className="text-xs text-white/80">{c.count} {tr('chỗ ở · từ', 'stays · from')} {formatCompact(c.min_price)}đ</p>
                 </div>
                 <span className="absolute right-3 top-3 rounded-full bg-white/20 p-1.5 opacity-0 backdrop-blur transition group-hover:opacity-100"><ArrowRight className="h-4 w-4 text-white" /></span>
               </button>
@@ -226,24 +227,24 @@ export default function Home() {
               ))}
             </div>
             <button className="btn-outline shrink-0 rounded-xl" onClick={() => setShowFilter(true)}>
-              <SlidersHorizontal className="h-4 w-4" />Bộ lọc{activeFilters > 0 && <span className="rounded-full bg-stone-900 px-1.5 text-xs text-white">{activeFilters}</span>}
+              <SlidersHorizontal className="h-4 w-4" />{tr('Bộ lọc', 'Filters')}{activeFilters > 0 && <span className="rounded-full bg-stone-900 px-1.5 text-xs text-white">{activeFilters}</span>}
             </button>
           </div>
         </div>
 
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-2xl font-bold text-stone-900">{hasQuery ? 'Kết quả tìm kiếm' : 'Chỗ ở dành cho bạn'}</h2>
-            <p className="text-sm text-stone-500">{data ? `${data.count} chỗ ở phù hợp` : 'Đang tải...'}{params.get('location') && ` tại “${params.get('location')}”`}</p>
+            <h2 className="text-2xl font-bold text-stone-900">{hasQuery ? tr('Kết quả tìm kiếm', 'Search results') : tr('Chỗ ở dành cho bạn', 'Stays for you')}</h2>
+            <p className="text-sm text-stone-500">{data ? tr(`${data.count} chỗ ở phù hợp`, `${data.count} matching stays`) : tr('Đang tải...', 'Loading...')}{params.get('location') && tr(` tại “${params.get('location')}”`, ` in “${params.get('location')}”`)}</p>
           </div>
           <div className="flex gap-2">
             <select className="input w-auto rounded-xl" value={params.get('ordering') || ''} onChange={(e) => apply({ ...Object.fromEntries(params), ordering: e.target.value }, false)}>
-              <option value="">Mới nhất</option>
-              <option value="price_per_night">Giá thấp → cao</option>
-              <option value="-price_per_night">Giá cao → thấp</option>
-              <option value="-avg_rating">Đánh giá cao nhất</option>
+              <option value="">{tr('Mới nhất', 'Newest')}</option>
+              <option value="price_per_night">{tr('Giá thấp → cao', 'Price low → high')}</option>
+              <option value="-price_per_night">{tr('Giá cao → thấp', 'Price high → low')}</option>
+              <option value="-avg_rating">{tr('Đánh giá cao nhất', 'Top rated')}</option>
             </select>
-            {hasQuery && <button className="btn-ghost" onClick={() => { setForm({}); setParams({}) }}><X className="h-4 w-4" />Xóa lọc</button>}
+            {hasQuery && <button className="btn-ghost" onClick={() => { setForm({}); setParams({}) }}><X className="h-4 w-4" />{tr('Xóa lọc', 'Clear filters')}</button>}
           </div>
         </div>
 
@@ -260,21 +261,21 @@ export default function Home() {
             </div>
             <Pagination page={page} count={data.count} onChange={(p) => setParams({ ...Object.fromEntries(params), page: p })} />
           </>
-        ) : <EmptyState icon={Search} title="Không tìm thấy chỗ ở phù hợp">Hãy thử đổi địa điểm, ngày hoặc bỏ bớt bộ lọc.</EmptyState>}
+        ) : <EmptyState icon={Search} title={tr('Không tìm thấy chỗ ở phù hợp', 'No matching stays found')}>{tr('Hãy thử đổi địa điểm, ngày hoặc bỏ bớt bộ lọc.', 'Try another destination, dates or fewer filters.')}</EmptyState>}
       </section>
 
       {/* ================= VÌ SAO CHỌN ================= */}
       <section className="container-page pt-24">
         <div className="mx-auto max-w-2xl text-center">
-          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">Vì sao chọn StayHub</p>
-          <h2 className="mt-2 text-3xl font-bold text-stone-900">Đặt phòng an tâm từ đầu đến cuối</h2>
+          <p className="text-sm font-semibold uppercase tracking-wider text-brand-600">{tr('Vì sao chọn StayHub', 'Why StayHub')}</p>
+          <h2 className="mt-2 text-3xl font-bold text-stone-900">{tr('Đặt phòng an tâm từ đầu đến cuối', 'Book with peace of mind, start to finish')}</h2>
         </div>
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { icon: CalendarDays, title: 'Đặt là có phòng', text: 'Không cần chờ duyệt: còn phòng trống là giữ chỗ ngay, không bao giờ đặt trùng.', c: 'from-sky-500 to-indigo-500' },
-            { icon: CreditCard, title: 'Nhiều cách thanh toán', text: 'Chuyển khoản bằng mã VietQR, VNPay hoặc trả tiền khi đến nơi – tùy chủ nhà cho phép.', c: 'from-emerald-500 to-teal-500' },
-            { icon: BadgeCheck, title: 'Chủ nhà xác thực', text: 'Mọi phòng đều được quản trị viên kiểm duyệt trước khi hiển thị.', c: 'from-amber-500 to-orange-500' },
-            { icon: MessageSquareHeart, title: 'Đánh giá thật', text: 'Chỉ khách đã ở xong mới được đánh giá – minh bạch tuyệt đối.', c: 'from-brand-500 to-pink-500' },
+            { icon: CalendarDays, title: tr('Đặt là có phòng', 'Instant booking'), text: tr('Không cần chờ duyệt: còn phòng trống là giữ chỗ ngay, không bao giờ đặt trùng.', 'No waiting for approval: if a room is free it is held instantly, never double-booked.'), c: 'from-sky-500 to-indigo-500' },
+            { icon: CreditCard, title: tr('Nhiều cách thanh toán', 'Flexible payment'), text: tr('Chuyển khoản bằng mã VietQR, VNPay hoặc trả tiền khi đến nơi – tùy chủ nhà cho phép.', 'VietQR bank transfer, VNPay or pay at the property – as the host allows.'), c: 'from-emerald-500 to-teal-500' },
+            { icon: BadgeCheck, title: tr('Chủ nhà xác thực', 'Verified hosts'), text: tr('Mọi phòng đều được quản trị viên kiểm duyệt trước khi hiển thị.', 'Every listing is reviewed by an admin before it goes live.'), c: 'from-amber-500 to-orange-500' },
+            { icon: MessageSquareHeart, title: tr('Đánh giá thật', 'Real reviews'), text: tr('Chỉ khách đã ở xong mới được đánh giá – minh bạch tuyệt đối.', 'Only guests who completed a stay can review – fully transparent.'), c: 'from-brand-500 to-pink-500' },
           ].map((f) => (
             <div key={f.title} className="card group p-6 transition duration-300 hover:-translate-y-1 hover:shadow-[var(--shadow-lift)]">
               <span className={`flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br ${f.c} text-white shadow-lg`}><f.icon className="h-6 w-6" /></span>
@@ -292,15 +293,15 @@ export default function Home() {
           <div className="absolute -bottom-24 left-1/3 h-72 w-72 rounded-full bg-amber-500/20 blur-3xl" />
           <div className="relative grid items-center gap-8 md:grid-cols-[1.4fr_1fr]">
             <div>
-              <h2 className="text-3xl font-bold leading-tight sm:text-4xl">Có phòng trống? <br />Biến nó thành thu nhập.</h2>
-              <p className="mt-4 max-w-lg text-stone-300">Đăng phòng miễn phí, chia loại phòng đơn – đôi – gia đình, nhận thông báo đơn mới, xếp phòng cho khách và xem doanh thu theo tháng.</p>
+              <h2 className="text-3xl font-bold leading-tight sm:text-4xl">{tr('Có phòng trống?', 'Have a spare room?')} <br />{tr('Biến nó thành thu nhập.', 'Turn it into income.')}</h2>
+              <p className="mt-4 max-w-lg text-stone-300">{tr('Đăng phòng miễn phí, chia loại phòng đơn – đôi – gia đình, nhận thông báo đơn mới, xếp phòng cho khách và xem doanh thu theo tháng.', 'List for free, set up single – double – family room types, get notified of new bookings, assign rooms and track monthly revenue.')}</p>
               <div className="mt-6 flex flex-wrap gap-3">
-                <Link to="/register" className="btn-primary rounded-full px-6 py-3">Trở thành chủ nhà <ArrowRight className="h-4 w-4" /></Link>
-                <Link to="/login" className="btn rounded-full border border-white/20 px-6 py-3 text-white hover:bg-white/10">Đăng nhập</Link>
+                <Link to="/register" className="btn-primary rounded-full px-6 py-3">{tr('Trở thành chủ nhà', 'Become a host')} <ArrowRight className="h-4 w-4" /></Link>
+                <Link to="/login" className="btn rounded-full border border-white/20 px-6 py-3 text-white hover:bg-white/10">{tr('Đăng nhập', 'Log in')}</Link>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-3">
-              {[[stats?.hosts ?? '—', 'Chủ nhà'], [stats?.rooms ?? '—', 'Chỗ ở'], [stats?.cities ?? '—', 'Thành phố'], [stats?.reviews ?? '—', 'Đánh giá']].map(([v, l]) => (
+              {[[stats?.hosts ?? '—', tr('Chủ nhà', 'Hosts')], [stats?.rooms ?? '—', tr('Chỗ ở', 'Stays')], [stats?.cities ?? '—', tr('Thành phố', 'Cities')], [stats?.reviews ?? '—', tr('Đánh giá', 'Reviews')]].map(([v, l]) => (
                 <div key={l} className="rounded-2xl border border-white/10 bg-white/5 p-5 backdrop-blur">
                   <p className="text-3xl font-extrabold">{v}</p><p className="text-sm text-stone-400">{l}</p>
                 </div>
@@ -310,54 +311,54 @@ export default function Home() {
         </div>
       </section>
 
-      <Modal open={showFilter} onClose={() => setShowFilter(false)} title="Bộ lọc" wide
+      <Modal open={showFilter} onClose={() => setShowFilter(false)} title={tr('Bộ lọc', 'Filters')} wide
         footer={<>
-          <button className="btn-ghost" onClick={() => setForm({ ...form, ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])) })}>Xóa tất cả</button>
-          <button className="btn-dark" onClick={() => { apply(form); setShowFilter(false) }}>Hiển thị kết quả</button>
+          <button className="btn-ghost" onClick={() => setForm({ ...form, ...Object.fromEntries(FILTER_KEYS.map((k) => [k, ''])) })}>{tr('Xóa tất cả', 'Clear all')}</button>
+          <button className="btn-dark" onClick={() => { apply(form); setShowFilter(false) }}>{tr('Hiển thị kết quả', 'Show results')}</button>
         </>}>
         <div className="space-y-7">
           <div>
-            <p className="mb-3 font-semibold">Khoảng giá mỗi đêm (VND)</p>
+            <p className="mb-3 font-semibold">{tr('Khoảng giá mỗi đêm (VND)', 'Price per night (VND)')}</p>
             <div className="grid grid-cols-2 gap-3">
-              <input className="input" type="number" placeholder="Tối thiểu" value={form.min_price || ''} onChange={set('min_price')} />
-              <input className="input" type="number" placeholder="Tối đa" value={form.max_price || ''} onChange={set('max_price')} />
+              <input className="input" type="number" placeholder={tr('Tối thiểu', 'Minimum')} value={form.min_price || ''} onChange={set('min_price')} />
+              <input className="input" type="number" placeholder={tr('Tối đa', 'Maximum')} value={form.max_price || ''} onChange={set('max_price')} />
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               {[[0, 500000], [500000, 1000000], [1000000, 2000000], [2000000, '']].map(([a, b]) => (
                 <button key={a} type="button" onClick={() => setForm({ ...form, min_price: a || '', max_price: b })}
-                  className="rounded-full border border-stone-300 px-3 py-1 text-xs hover:border-stone-900">{b ? `${formatCompact(a)} – ${formatCompact(b)}` : `Trên ${formatCompact(a)}`}</button>
+                  className="rounded-full border border-stone-300 px-3 py-1 text-xs hover:border-stone-900">{b ? `${formatCompact(a)} – ${formatCompact(b)}` : tr(`Trên ${formatCompact(a)}`, `Over ${formatCompact(a)}`)}</button>
               ))}
             </div>
           </div>
           <div>
-            <p className="mb-3 font-semibold">Loại chỗ ở</p>
+            <p className="mb-3 font-semibold">{tr('Loại chỗ ở', 'Type of place')}</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {[{ value: '', label: 'Tất cả' }, ...ROOM_TYPES].map((t) => (
+              {[{ value: '', label: tr('Tất cả', 'All') }, ...ROOM_TYPES].map((t) => (
                 <button key={t.value} type="button" onClick={() => setForm({ ...form, room_type: t.value })}
                   className={`rounded-xl border px-4 py-3 text-sm font-medium transition ${(form.room_type || '') === t.value ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}>{t.label}</button>
               ))}
             </div>
           </div>
           <div>
-            <p className="mb-3 font-semibold">Khách đi cùng</p>
+            <p className="mb-3 font-semibold">{tr('Khách đi cùng', 'Travelling with')}</p>
             <div className="grid gap-2 sm:grid-cols-2">
               <button type="button" onClick={() => setForm({ ...form, children: form.children ? '' : '1' })}
-                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.children ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><Baby className="h-4 w-4" />Có trẻ em dưới 17 tuổi</button>
+                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.children ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><Baby className="h-4 w-4" />{tr('Có trẻ em dưới 17 tuổi', 'Children under 17')}</button>
               <button type="button" onClick={() => setForm({ ...form, pets: form.pets ? '' : 'true' })}
-                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.pets ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><PawPrint className="h-4 w-4" />Mang theo thú cưng</button>
+                className={`flex items-center gap-2 rounded-xl border px-4 py-3 text-sm font-medium transition ${form.pets ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300 hover:border-stone-900'}`}><PawPrint className="h-4 w-4" />{tr('Mang theo thú cưng', 'Bringing pets')}</button>
             </div>
           </div>
           <div>
-            <p className="mb-3 font-semibold">Số phòng ngủ tối thiểu</p>
+            <p className="mb-3 font-semibold">{tr('Số phòng ngủ tối thiểu', 'Minimum bedrooms')}</p>
             <div className="flex gap-2">
               {['', '1', '2', '3', '4'].map((n) => (
                 <button key={n} type="button" onClick={() => setForm({ ...form, bedrooms: n })}
-                  className={`h-10 min-w-14 rounded-full border px-4 text-sm font-medium ${(form.bedrooms || '') === n ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}>{n || 'Bất kỳ'}{n && '+'}</button>
+                  className={`h-10 min-w-14 rounded-full border px-4 text-sm font-medium ${(form.bedrooms || '') === n ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-300'}`}>{n || tr('Bất kỳ', 'Any')}{n && '+'}</button>
               ))}
             </div>
           </div>
           <div>
-            <p className="mb-3 font-semibold">Tiện ích</p>
+            <p className="mb-3 font-semibold">{tr('Tiện ích', 'Amenities')}</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {amenities.map((a) => (
                 <label key={a.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${selectedAmenities.includes(String(a.id)) ? 'border-stone-900 bg-stone-50 font-medium' : 'border-stone-200 hover:border-stone-400'}`}>
@@ -387,20 +388,20 @@ function GuestPicker({ form, setForm }) {
   const adults = Math.max(1, Number(form.guests || 1) - children)
   const update = (a, c, pets = form.pets) => setForm({ ...form, guests: String(a + c), children: c ? String(c) : '', pets })
   const summary = form.guests
-    ? [`${adults} người lớn`, children ? `${children} trẻ em` : '', form.pets ? 'thú cưng' : ''].filter(Boolean).join(', ')
+    ? [tr(`${adults} người lớn`, `${adults} adult${adults > 1 ? 's' : ''}`), children ? tr(`${children} trẻ em`, `${children} child${children > 1 ? 'ren' : ''}`) : '', form.pets ? tr('thú cưng', 'pets') : ''].filter(Boolean).join(', ')
     : ''
   return (
     <div className="relative" ref={ref}>
       <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 rounded-full px-4 py-2.5 text-left transition hover:bg-stone-100 md:border-l md:border-stone-200">
-        <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">Khách</span>
-          <span className={`block truncate text-sm ${summary ? 'text-stone-900' : 'text-stone-400'}`}>{summary || 'Thêm khách'}</span></div>
+        <div className="min-w-0 flex-1"><span className="block text-[11px] font-bold uppercase tracking-wide text-stone-900">{tr('Khách', 'Guests')}</span>
+          <span className={`block truncate text-sm ${summary ? 'text-stone-900' : 'text-stone-400'}`}>{summary || tr('Thêm khách', 'Add guests')}</span></div>
       </button>
       {open && (
         <div className="absolute inset-x-0 top-full z-50 mt-3 divide-y md:left-auto md:w-80 divide-stone-100 rounded-3xl border border-stone-200 bg-white px-5 py-2 shadow-[var(--shadow-lift)]">
-          <CountRow label="Người lớn" hint="Từ 17 tuổi trở lên" value={adults} min={1} onChange={(v) => update(v, children)} />
-          <CountRow label="Trẻ em" hint="Dưới 17 tuổi" value={children} min={0} onChange={(v) => update(adults, v)} />
+          <CountRow label={tr('Người lớn', 'Adults')} hint={tr('Từ 17 tuổi trở lên', 'Age 17 or above')} value={adults} min={1} onChange={(v) => update(v, children)} />
+          <CountRow label={tr('Trẻ em', 'Children')} hint={tr('Dưới 17 tuổi', 'Under 17')} value={children} min={0} onChange={(v) => update(adults, v)} />
           <label className="flex cursor-pointer items-center justify-between py-3">
-            <span><span className="flex items-center gap-1.5 font-medium"><PawPrint className="h-4 w-4" />Thú cưng</span><span className="text-xs text-stone-500">Chỉ hiện chỗ ở cho phép thú cưng</span></span>
+            <span><span className="flex items-center gap-1.5 font-medium"><PawPrint className="h-4 w-4" />{tr('Thú cưng', 'Pets')}</span><span className="text-xs text-stone-500">{tr('Chỉ hiện chỗ ở cho phép thú cưng', 'Only show pet-friendly stays')}</span></span>
             <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={!!form.pets} onChange={(e) => update(adults, children, e.target.checked ? 'true' : '')} />
           </label>
         </div>
@@ -414,9 +415,9 @@ function CountRow({ label, hint, value, min, onChange }) {
     <div className="flex items-center justify-between py-3">
       <span><span className="block font-medium">{label}</span><span className="text-xs text-stone-500">{hint}</span></span>
       <span className="flex items-center gap-3">
-        <button type="button" aria-label={`Giảm ${label}`} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr(`Giảm ${label}`, `Decrease ${label}`)} disabled={value <= min} onClick={() => onChange(value - 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
         <span className="w-4 text-center">{value}</span>
-        <button type="button" aria-label={`Tăng ${label}`} onClick={() => onChange(value + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300"><Plus className="h-4 w-4" /></button>
+        <button type="button" aria-label={tr(`Tăng ${label}`, `Increase ${label}`)} onClick={() => onChange(value + 1)} className="flex h-8 w-8 items-center justify-center rounded-full border border-stone-300"><Plus className="h-4 w-4" /></button>
       </span>
     </div>
   )

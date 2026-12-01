@@ -10,7 +10,8 @@ import BookingWidget from '../components/BookingWidget'
 import AmenityIcon from '../components/AmenityIcon'
 import ReviewList from '../components/ReviewList'
 import { EmptyState, PageLoader, Rating } from '../components/ui'
-import { PAYMENT_METHODS, formatDate, formatVND } from '../utils/format'
+import { PAYMENT_METHODS, formatDate, formatVND, kindLabel, roomTypeLabel } from '../utils/format'
+import { tr } from '../i18n'
 
 export default function RoomDetail() {
   const { id } = useParams()
@@ -33,16 +34,17 @@ export default function RoomDetail() {
     if (!sheet) return
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { document.body.style.overflow = prev }
+    window.dispatchEvent(new CustomEvent('stayhub:sheet', { detail: true }))
+    return () => { document.body.style.overflow = prev; window.dispatchEvent(new CustomEvent('stayhub:sheet', { detail: false })) }
   }, [sheet])
 
-  if (error) return <div className="container-page py-16"><EmptyState icon={DoorOpen} title="Không tìm thấy phòng">Phòng có thể đã bị ẩn hoặc chưa được duyệt.</EmptyState></div>
+  if (error) return <div className="container-page py-16"><EmptyState icon={DoorOpen} title={tr('Không tìm thấy phòng', 'Stay not found')}>{tr('Phòng có thể đã bị ẩn hoặc chưa được duyệt.', 'It may be hidden or not approved yet.')}</EmptyState></div>
   if (!room) return <PageLoader />
 
   return (
     <div className="container-page py-6">
       <nav className="mb-3 flex items-center gap-1 text-sm text-stone-500">
-        <Link to="/" className="hover:text-stone-900">Trang chủ</Link><ChevronRight className="h-3.5 w-3.5" />
+        <Link to="/" className="hover:text-stone-900">{tr('Trang chủ', 'Home')}</Link><ChevronRight className="h-3.5 w-3.5" />
         <Link to={`/?location=${room.city}`} className="hover:text-stone-900">{room.city}</Link><ChevronRight className="h-3.5 w-3.5" />
         <span className="truncate text-stone-800">{room.title}</span>
       </nav>
@@ -51,13 +53,13 @@ export default function RoomDetail() {
           <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 sm:text-3xl">{room.title}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <Rating value={room.avg_rating} count={room.review_count} />
-            {room.avg_rating >= 4.8 && <span className="flex items-center gap-1 font-medium text-stone-800"><Award className="h-4 w-4 text-brand-600" />Được khách yêu thích</span>}
+            {room.avg_rating >= 4.8 && <span className="flex items-center gap-1 font-medium text-stone-800"><Award className="h-4 w-4 text-brand-600" />{tr('Được khách yêu thích', 'Guest favourite')}</span>}
             <span className="flex items-center gap-1 text-stone-600"><MapPin className="h-4 w-4" />{room.address}, {room.city}</span>
           </div>
         </div>
         <div className="flex gap-1">
-          <button className="btn-ghost underline-offset-2 hover:underline" onClick={() => { navigator.clipboard?.writeText(window.location.href); toast.success('Đã sao chép liên kết') }}><Share2 className="h-4 w-4" />Chia sẻ</button>
-          <button className="btn-ghost underline-offset-2 hover:underline" onClick={() => fav.toggle(room.id)}><Heart className={`h-4 w-4 ${fav.has(room.id) ? 'fill-brand-600 text-brand-600' : ''}`} />{fav.has(room.id) ? 'Đã lưu' : 'Lưu'}</button>
+          <button className="btn-ghost underline-offset-2 hover:underline" onClick={() => { navigator.clipboard?.writeText(window.location.href); toast.success(tr('Đã sao chép liên kết', 'Link copied')) }}><Share2 className="h-4 w-4" />{tr('Chia sẻ', 'Share')}</button>
+          <button className="btn-ghost underline-offset-2 hover:underline" onClick={() => fav.toggle(room.id)}><Heart className={`h-4 w-4 ${fav.has(room.id) ? 'fill-brand-600 text-brand-600' : ''}`} />{fav.has(room.id) ? tr('Đã lưu', 'Saved') : tr('Lưu', 'Save')}</button>
         </div>
       </div>
       <div className="mt-5" />
@@ -67,12 +69,12 @@ export default function RoomDetail() {
         <div>
           <div className="flex items-center justify-between border-b border-stone-200 pb-6">
             <div>
-              <h2 className="text-xl font-semibold">{room.room_type_display} · Chủ nhà {room.host.full_name}</h2>
+              <h2 className="text-xl font-semibold">{roomTypeLabel(room.room_type)} {tr('· Chủ nhà', '· Hosted by')} {room.host.full_name}</h2>
               <div className="mt-2 flex flex-wrap gap-4 text-sm text-stone-600">
-                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{room.max_guests} khách</span>
-                <span className="flex items-center gap-1"><DoorOpen className="h-4 w-4" />{room.bedrooms} phòng ngủ</span>
-                <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{room.beds} giường</span>
-                <span className="flex items-center gap-1"><ShowerHead className="h-4 w-4" />{room.bathrooms} phòng tắm</span>
+                <span className="flex items-center gap-1"><Users className="h-4 w-4" />{room.max_guests} {tr('khách', 'guests')}</span>
+                <span className="flex items-center gap-1"><DoorOpen className="h-4 w-4" />{room.bedrooms} {tr('phòng ngủ', 'bedrooms')}</span>
+                <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{room.beds} {tr('giường', 'beds')}</span>
+                <span className="flex items-center gap-1"><ShowerHead className="h-4 w-4" />{room.bathrooms} {tr('phòng tắm', 'bathrooms')}</span>
               </div>
             </div>
             <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-stone-800 text-lg font-semibold text-white">{room.host.full_name.split(' ').pop()[0]}</span>
@@ -80,9 +82,9 @@ export default function RoomDetail() {
 
           <div className="space-y-5 border-b border-stone-200 py-6">
             {[
-              { icon: KeyRound, t: 'Tự nhận phòng', d: 'Nhận phòng dễ dàng sau 14:00 với hướng dẫn từ chủ nhà.' },
-              { icon: ShieldCheck, t: 'Đặt là có phòng – không cần chờ duyệt', d: `Còn phòng trống là giữ chỗ ngay. Thanh toán: ${room.payment_methods.map((m) => PAYMENT_METHODS[m].label).join(', ')}.` },
-              { icon: CalendarCheck, t: 'Hủy miễn phí trước 3 ngày', d: 'Hoàn 100% nếu hủy trước ngày nhận phòng ít nhất 3 ngày.' },
+              { icon: KeyRound, t: tr('Tự nhận phòng', 'Self check-in'), d: tr('Nhận phòng dễ dàng sau 14:00 với hướng dẫn từ chủ nhà.', 'Easy check-in after 14:00 with the host\'s instructions.') },
+              { icon: ShieldCheck, t: tr('Đặt là có phòng – không cần chờ duyệt', 'Instant booking – no approval needed'), d: tr(`Còn phòng trống là giữ chỗ ngay. Thanh toán: ${room.payment_methods.map((m) => PAYMENT_METHODS[m].label).join(', ')}.`, `Free rooms are held instantly. Payment: ${room.payment_methods.map((m) => PAYMENT_METHODS[m].label).join(', ')}.`) },
+              { icon: CalendarCheck, t: tr('Hủy miễn phí trước 3 ngày', 'Free cancellation up to 3 days before'), d: tr('Hoàn 100% nếu hủy trước ngày nhận phòng ít nhất 3 ngày.', '100% refund if you cancel at least 3 days before check-in.') },
             ].map((h) => (
               <div key={h.t} className="flex gap-4"><h.icon className="mt-0.5 h-6 w-6 shrink-0 text-stone-700" strokeWidth={1.6} />
                 <div><p className="font-semibold text-stone-900">{h.t}</p><p className="text-sm text-stone-500">{h.d}</p></div></div>
@@ -90,7 +92,7 @@ export default function RoomDetail() {
           </div>
 
           <div className="border-b border-stone-200 py-6">
-            <h3 className="mb-4 text-lg font-semibold">Chọn loại phòng</h3>
+            <h3 className="mb-4 text-lg font-semibold">{tr('Chọn loại phòng', 'Choose a room type')}</h3>
             <div className="space-y-3">
               {room.categories.map((c) => {
                 const active = (categoryId ?? room.categories[0]?.id) === c.id
@@ -98,36 +100,36 @@ export default function RoomDetail() {
                   <button type="button" key={c.id} onClick={() => { setCategoryId(c.id); setPulse((n) => n + 1) }}
                     className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${active ? 'border-stone-900 bg-white shadow-sm ring-1 ring-stone-900' : 'border-stone-200 bg-white hover:border-stone-400'}`}>
                     <div>
-                      <p className="font-semibold text-stone-900">{c.name} <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">{c.kind_display}</span></p>
+                      <p className="font-semibold text-stone-900">{c.name} <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">{kindLabel(c.kind, c.kind_display)}</span></p>
                       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-500">
-                        <span className="flex items-center gap-1"><Users className="h-4 w-4" />Tối đa {c.max_guests} khách</span>
+                        <span className="flex items-center gap-1"><Users className="h-4 w-4" />{tr('Tối đa', 'Maximum')} {c.max_guests} {tr('khách', 'guests')}</span>
                         {c.beds && <span className="flex items-center gap-1"><BedDouble className="h-4 w-4" />{c.beds}</span>}
                         {c.area && <span className="flex items-center gap-1"><Ruler className="h-4 w-4" />{c.area} m²</span>}
-                        <span className="flex items-center gap-1"><DoorOpen className="h-4 w-4" />{c.unit_count} phòng</span>
+                        <span className="flex items-center gap-1"><DoorOpen className="h-4 w-4" />{c.unit_count} {tr('phòng', 'rooms')}</span>
                       </p>
                     </div>
                     <div className="text-right">
-                      <p className="text-lg font-bold">{formatVND(c.price_per_night)}<span className="text-sm font-normal text-stone-500"> / đêm</span></p>
-                      {active && <p className="flex items-center justify-end gap-1 text-xs font-semibold text-brand-600"><Check className="h-3.5 w-3.5" />Đang chọn</p>}
+                      <p className="text-lg font-bold">{formatVND(c.price_per_night)}<span className="text-sm font-normal text-stone-500"> {tr('/ đêm', '/ night')}</span></p>
+                      {active && <p className="flex items-center justify-end gap-1 text-xs font-semibold text-brand-600"><Check className="h-3.5 w-3.5" />{tr('Đang chọn', 'Selected')}</p>}
                     </div>
                   </button>
                 )
               })}
             </div>
             <div className="mt-5 flex flex-wrap gap-2 text-sm">
-              <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 ${room.allow_children ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500 line-through'}`}><Baby className="h-4 w-4" />Nhận trẻ em dưới 17 tuổi</span>
-              <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 ${room.allow_pets ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500 line-through'}`}><PawPrint className="h-4 w-4" />Cho mang thú cưng</span>
+              <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 ${room.allow_children ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500 line-through'}`}><Baby className="h-4 w-4" />{tr('Nhận trẻ em dưới 17 tuổi', 'Children under 17 welcome')}</span>
+              <span className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 ${room.allow_pets ? 'bg-emerald-50 text-emerald-800' : 'bg-stone-100 text-stone-500 line-through'}`}><PawPrint className="h-4 w-4" />{tr('Cho mang thú cưng', 'Pets allowed')}</span>
               {room.payment_methods.map((m) => <span key={m} className="flex items-center gap-1.5 rounded-full bg-blue-50 px-3 py-1.5 text-blue-800"><Wallet className="h-4 w-4" />{PAYMENT_METHODS[m].label}</span>)}
             </div>
           </div>
 
           <div className="border-b border-stone-200 py-6">
-            <h3 className="mb-2 text-lg font-semibold">Giới thiệu chỗ ở</h3>
+            <h3 className="mb-2 text-lg font-semibold">{tr('Giới thiệu chỗ ở', 'About this place')}</h3>
             <p className="whitespace-pre-line leading-relaxed text-stone-700">{room.description}</p>
           </div>
 
           <div className="border-b border-stone-200 py-6">
-            <h3 className="mb-4 text-lg font-semibold">Tiện ích</h3>
+            <h3 className="mb-4 text-lg font-semibold">{tr('Tiện ích', 'Amenities')}</h3>
             <div className="grid grid-cols-2 gap-3">
               {room.amenities.map((a) => <div key={a.id} className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-stone-700"><AmenityIcon name={a.icon} />{a.name}</div>)}
             </div>
@@ -139,10 +141,10 @@ export default function RoomDetail() {
             <div className="card mt-8 flex items-center gap-5 p-6">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-stone-700 to-stone-900 text-2xl font-bold text-white">{room.host.full_name.split(' ').pop()[0]}</span>
               <div className="flex-1">
-                <p className="text-lg font-bold">Chủ nhà {room.host.full_name}</p>
-                <p className="text-sm text-stone-500">Tham gia từ {formatDate(room.host.date_joined, 'MM/yyyy')} · Phản hồi trong vòng 1 giờ</p>
+                <p className="text-lg font-bold">{tr('Chủ nhà', 'Hosts')} {room.host.full_name}</p>
+                <p className="text-sm text-stone-500">{tr('Tham gia từ', 'Joined')} {formatDate(room.host.date_joined, 'MM/yyyy')} {tr('· Phản hồi trong vòng 1 giờ', '· Responds within 1 hour')}</p>
               </div>
-              <span className="hidden items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 sm:flex"><Sparkles className="h-3.5 w-3.5" />Chủ nhà xác thực</span>
+              <span className="hidden items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 sm:flex"><Sparkles className="h-3.5 w-3.5" />{tr('Chủ nhà xác thực', 'Verified hosts')}</span>
             </div>
           </div>
         </div>
@@ -153,7 +155,7 @@ export default function RoomDetail() {
             onClick={(e) => e.stopPropagation()}>
             <div className="sticky top-0 z-10 flex items-center justify-between border-b border-stone-100 bg-white px-5 py-3 lg:hidden">
               <span className="mx-auto h-1.5 w-10 rounded-full bg-stone-300" />
-              <button type="button" aria-label="Đóng" onClick={() => setSheet(false)} className="absolute right-3 rounded-full p-2 hover:bg-stone-100"><X className="h-5 w-5" /></button>
+              <button type="button" aria-label={tr('Đóng', 'Close')} onClick={() => setSheet(false)} className="absolute right-3 rounded-full p-2 hover:bg-stone-100"><X className="h-5 w-5" /></button>
             </div>
             <BookingWidget room={room} initial={Object.fromEntries(params)} categoryId={categoryId ?? room.categories[0]?.id} onCategory={setCategoryId}
               onSummary={setSummary}
@@ -178,14 +180,14 @@ function MobileBookBar({ room, cat, summary, pulse, onOpen }) {
         <div key={pulse} className="min-w-0 flex-1 animate-fade-up">
           <p className="truncate text-xs font-medium text-stone-500">{cat?.name || room.title}</p>
           {nights ? (
-            <p className="truncate"><b className="text-lg">{formatVND(summary.grand)}</b> <span className="text-sm text-stone-500">· {nights} đêm</span></p>
+            <p className="truncate"><b className="text-lg">{formatVND(summary.grand)}</b> <span className="text-sm text-stone-500">· {nights} {tr('đêm', 'nights')}</span></p>
           ) : (
-            <p className="truncate"><b className="text-lg">{formatVND(cat?.price_per_night ?? room.price_per_night)}</b> <span className="text-sm text-stone-500">/ đêm</span></p>
+            <p className="truncate"><b className="text-lg">{formatVND(cat?.price_per_night ?? room.price_per_night)}</b> <span className="text-sm text-stone-500">{tr('/ đêm', '/ night')}</span></p>
           )}
           {nights > 0 && <p className="truncate text-xs text-stone-500">{formatDate(summary.range.from)} → {formatDate(summary.range.to)}</p>}
         </div>
         <button type="button" onClick={onOpen} className="btn-primary shrink-0 rounded-xl px-6 py-3 text-base">
-          {nights ? 'Đặt ngay' : 'Đặt phòng'}<ArrowRight className="h-4 w-4" />
+          {nights ? tr('Đặt ngay', 'Book now') : tr('Đặt phòng', 'Book')}<ArrowRight className="h-4 w-4" />
         </button>
       </div>
     </div>

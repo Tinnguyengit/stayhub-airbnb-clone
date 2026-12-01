@@ -1,5 +1,15 @@
+import re
+
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+
+
+def normalize_phone(value: str) -> str:
+    """Chuẩn hóa số điện thoại để so trùng: chỉ giữ chữ số, +84/84 -> 0. VD '+84 901 000 001' -> '0901000001'."""
+    digits = re.sub(r"\D", "", value or "")
+    if digits.startswith("84") and len(digits) >= 11:
+        digits = "0" + digits[2:]
+    return digits
 
 
 class UserManager(BaseUserManager):
@@ -10,7 +20,7 @@ class UserManager(BaseUserManager):
     def _create_user(self, email, password, **extra):
         if not email:
             raise ValueError("Email là bắt buộc")
-        email = self.normalize_email(email)
+        email = self.normalize_email(email).strip().lower()
         user = self.model(email=email, **extra)
         user.set_password(password)
         user.save(using=self._db)
@@ -35,7 +45,9 @@ class User(AbstractUser):
         ADMIN = "admin", "Quản trị viên"
 
     username = None
-    email = models.EmailField("Email", unique=True)
+    # Một email / số điện thoại chỉ được dùng cho MỘT tài khoản của mỗi vai trò
+    # (có thể vừa là khách thuê vừa là chủ nhà với cùng email) – xem Meta.constraints
+    email = models.EmailField("Email", db_index=True)
     full_name = models.CharField("Họ tên", max_length=150)
     phone = models.CharField("Số điện thoại", max_length=20, blank=True)
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
@@ -50,6 +62,12 @@ class User(AbstractUser):
     class Meta:
         verbose_name = "Người dùng"
         verbose_name_plural = "Người dùng"
+        constraints = [models.UniqueConstraint(fields=["email", "role"], name="uniq_user_email_role")]
+
+    def save(self, *args, **kwargs):
+        self.email = (self.email or "").strip().lower()
+        self.phone = normalize_phone(self.phone)
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.full_name} <{self.email}>"

@@ -3,13 +3,14 @@ import api from './client'
 const d = (p) => p.then((r) => r.data)
 
 export const authApi = {
-  login: (email, password) => d(api.post('/auth/login/', { email, password })),
+  login: (email, password, role) => d(api.post('/auth/login/', { email, password, ...(role ? { role } : {}) })),
+  checkAvailability: (payload) => d(api.post('/auth/check-availability/', payload)),
   register: (payload) => d(api.post('/auth/register/', payload)),
   logout: (refresh) => api.post('/auth/logout/', { refresh }),
   me: () => d(api.get('/auth/me/')),
   updateMe: (payload) => d(api.patch('/auth/me/', payload)),
   changePassword: (payload) => d(api.post('/auth/change-password/', payload)),
-  resetRequest: (email) => d(api.post('/auth/password-reset/', { email })),
+  resetRequest: (email, role) => d(api.post('/auth/password-reset/', { email, ...(role ? { role } : {}) })),
   resetConfirm: (payload) => d(api.post('/auth/password-reset/confirm/', payload)),
 }
 
@@ -63,6 +64,7 @@ export const hostApi = {
   confirm: (id) => d(api.post(`/host/bookings/${id}/confirm/`)),
   reject: (id, reason) => d(api.post(`/host/bookings/${id}/reject/`, { reason })),
   complete: (id) => d(api.post(`/host/bookings/${id}/complete/`)),
+  checkOut: (id) => d(api.post(`/host/bookings/${id}/check-out/`)),
   freeUnits: (id) => d(api.get(`/host/bookings/${id}/free-units/`)),
   assignUnit: (id, unit_id) => d(api.post(`/host/bookings/${id}/assign-unit/`, { unit_id })),
   collectCash: (id) => d(api.post(`/host/bookings/${id}/collect-cash/`)),

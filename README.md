@@ -94,6 +94,16 @@ Trang đăng nhập → **Quên mật khẩu?** → nhập email → nhận **m�
 - Gửi email thật: đặt biến môi trường `EMAIL_HOST=smtp.gmail.com`, `EMAIL_HOST_USER=<gmail>`, `EMAIL_HOST_PASSWORD=<mật khẩu ứng dụng Gmail>` (trên Render: Environment của dịch vụ), rồi `PASSWORD_RESET_DEMO=False`.
 - Chưa cấu hình email → **chế độ demo**: mã hiển thị ngay trên màn hình để thử luồng (chỉ dùng cho bản trình diễn).
 
+## 4e. Trợ lý AI, đa ngôn ngữ, giao diện tối
+- **Trợ lý AI** (bong bóng chat góc phải): hiểu yêu cầu tiếng Việt / tiếng Anh (thành phố, ngày, số khách, trẻ em, thú cưng, ngân sách, tiện ích), tìm căn hộ thật còn trống và trả lời câu hỏi thường gặp. API `POST /api/assistant/chat/`.
+  - Chạy miễn phí không cần khóa. Muốn câu trả lời tự nhiên hơn: tạo khóa tại https://aistudio.google.com rồi đặt biến môi trường `GEMINI_API_KEY` (tùy chọn `GEMINI_MODEL`, mặc định `gemini-2.5-flash`). Gemini chỉ được dùng dữ liệu phòng do hệ thống tìm ra; lỗi mạng tự quay về chế độ theo luật.
+- **Ngôn ngữ** Việt / Anh (nút VI/EN trên thanh điều hướng) và **giao diện Sáng / Tối / Theo hệ thống** (nút mặt trời / mặt trăng); lựa chọn được ghi nhớ trên trình duyệt.
+
+## 4f. Tài khoản và quản lý
+- Mỗi email / số điện thoại chỉ đăng ký **một tài khoản cho mỗi vai trò** (có thể vừa là khách thuê vừa là chủ nhà). Form đăng ký báo trùng ngay khi gõ; nếu một email có nhiều tài khoản cùng mật khẩu, trang đăng nhập / quên mật khẩu hỏi chọn vai trò.
+- Menu quản lý hiển thị **số việc cần xử lý** (đơn cần xếp phòng / cần xác nhận trả phòng, đánh giá chưa phản hồi, căn hộ chờ duyệt).
+- Chủ nhà bấm **“Khách đã trả phòng”** (tab “Đang ở / trả phòng”) để hoàn thành đơn; trả sớm thì các đêm còn lại được mở bán ngay.
+
 ## 5. Kiểm thử
 
 ```bash

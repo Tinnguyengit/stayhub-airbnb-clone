@@ -20,8 +20,8 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('auth:logout', onLogout)
   }, [])
 
-  const login = useCallback(async (email, password) => {
-    const data = await authApi.login(email, password)
+  const login = useCallback(async (email, password, role) => {
+    const data = await authApi.login(email, password, role)
     tokenStore.set({ access: data.access, refresh: data.refresh })
     setUser(data.user)
     return data.user

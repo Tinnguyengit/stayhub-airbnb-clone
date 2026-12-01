@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight, Grid3x3, X } from 'lucide-react'
+import { tr } from '../i18n'
 
 export default function ImageGallery({ images = [], title }) {
   const [index, setIndex] = useState(null)
-  if (!images.length) return <div className="flex aspect-[2/1] items-center justify-center rounded-2xl bg-stone-100 text-stone-400">Chưa có ảnh</div>
+  if (!images.length) return <div className="flex aspect-[2/1] items-center justify-center rounded-2xl bg-stone-100 text-stone-400">{tr('Chưa có ảnh', 'No photos yet')}</div>
   const main = images[0]
   const rest = images.slice(1, 5)
   const next = (d) => setIndex((i) => (i + d + images.length) % images.length)
@@ -20,7 +21,7 @@ export default function ImageGallery({ images = [], title }) {
           </button>
         ))}
         <button onClick={() => setIndex(0)} className="btn-outline absolute bottom-4 right-4 rounded-xl shadow-lg">
-          <Grid3x3 className="h-4 w-4" />Xem tất cả {images.length} ảnh
+          <Grid3x3 className="h-4 w-4" />{tr('Xem tất cả', 'Show all')} {images.length} {tr('ảnh', 'photos')}
         </button>
       </div>
       {index != null && (

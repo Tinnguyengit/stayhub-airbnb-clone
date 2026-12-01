@@ -1,10 +1,11 @@
 import { MessageSquare, Star } from 'lucide-react'
 import { formatDate } from '../utils/format'
 import { EmptyState, Pagination } from './ui'
+import { tr } from '../i18n'
 
 export default function ReviewList({ data, onPage, page = 1, renderAction }) {
   if (!data) return null
-  if (!data.results.length) return <EmptyState icon={MessageSquare} title="Chưa có đánh giá nào" />
+  if (!data.results.length) return <EmptyState icon={MessageSquare} title={tr('Chưa có đánh giá nào', 'No reviews yet')} />
   return (
     <>
       <div className="grid gap-6 md:grid-cols-2">
@@ -21,7 +22,7 @@ export default function ReviewList({ data, onPage, page = 1, renderAction }) {
             <p className="mt-1 text-stone-700">{r.comment}</p>
             {r.host_reply && (
               <div className="mt-2 rounded-lg bg-stone-50 p-3 text-sm">
-                <p className="font-semibold">Phản hồi từ chủ nhà</p>
+                <p className="font-semibold">{tr('Phản hồi từ chủ nhà', 'Host response')}</p>
                 <p className="text-stone-700">{r.host_reply}</p>
               </div>
             )}

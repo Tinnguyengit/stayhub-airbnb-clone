@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { LoaderCircle, Star } from 'lucide-react'
+import { tr } from '../i18n'
 
 export function Spinner({ className = 'h-6 w-6' }) {
   return <LoaderCircle className={`animate-spin text-brand-600 ${className}`} />
@@ -26,7 +27,7 @@ export function EmptyState({ icon: Icon, title, children }) {
 }
 
 export function Rating({ value, count, size = 'sm' }) {
-  if (value == null) return <span className="text-sm text-stone-500">Chưa có đánh giá</span>
+  if (value == null) return <span className="text-sm text-stone-500">{tr('Chưa có đánh giá', 'No reviews yet')}</span>
   return (
     <span className={`inline-flex items-center gap-1 ${size === 'lg' ? 'text-base' : 'text-sm'}`}>
       <Star className="h-4 w-4 fill-gray-900 text-stone-900" />
@@ -65,7 +66,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
       <div className={`flex w-full ${wide ? 'max-w-2xl' : 'max-w-md'} max-h-[90dvh] animate-fade-up flex-col overflow-hidden rounded-3xl bg-white shadow-2xl`} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between gap-3 border-b border-stone-100 px-6 py-4">
           <span className="min-w-0 text-lg font-bold">{title}</span>
-          <button onClick={onClose} className="shrink-0 rounded-full p-1.5 text-stone-500 hover:bg-stone-100" aria-label="Đóng">✕</button>
+          <button onClick={onClose} className="shrink-0 rounded-full p-1.5 text-stone-500 hover:bg-stone-100" aria-label={tr('Đóng', 'Close')}>✕</button>
         </div>
         <div className="overflow-auto px-6 py-5">{children}</div>
         {footer && <div className="flex justify-between gap-2 border-t border-stone-100 px-6 py-4 [&>*:only-child]:ml-auto">{footer}</div>}

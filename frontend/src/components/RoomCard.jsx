@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Heart, Star } from 'lucide-react'
 import useFavorites from '../hooks/useFavorites'
-import { formatVND } from '../utils/format'
+import { formatVND, roomTypeLabel } from '../utils/format'
+import { tr } from '../i18n'
 
 export default function RoomCard({ room, query = '', index = 0 }) {
   const images = room.images?.length ? room.images : [room.cover_image].filter(Boolean)
@@ -57,23 +58,23 @@ export default function RoomCard({ room, query = '', index = 0 }) {
                 className="h-full w-full shrink-0 snap-center snap-always object-cover transition duration-500 group-hover:scale-[1.02]" />
             ))}
           </div>
-        ) : <div className="flex h-full items-center justify-center text-stone-400">Chưa có ảnh</div>}
+        ) : <div className="flex h-full items-center justify-center text-stone-400">{tr('Chưa có ảnh', 'No photos yet')}</div>}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
 
         {superb && (
           <span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold text-stone-900 shadow">
-            ✨ Được khách yêu thích
+            {tr('✨ Được khách yêu thích', '✨ Guest favourite')}
           </span>
         )}
-        <button aria-label="Yêu thích" onClick={(e) => { e.preventDefault(); e.stopPropagation(); fav.toggle(room.id) }}
+        <button aria-label={tr('Yêu thích', 'Favourite')} onClick={(e) => { e.preventDefault(); e.stopPropagation(); fav.toggle(room.id) }}
           className="absolute right-3 top-3 rounded-full p-1.5 transition hover:scale-110">
           <Heart className={`h-6 w-6 drop-shadow ${loved ? 'fill-brand-600 text-brand-600' : 'fill-black/30 text-white'}`} strokeWidth={2} />
         </button>
 
         {images.length > 1 && <>
-          <button onClick={(e) => go(e, -1)} aria-label="Ảnh trước"
+          <button onClick={(e) => go(e, -1)} aria-label={tr('Ảnh trước', 'Previous photo')}
             className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronLeft className="h-4 w-4" /></button>
-          <button onClick={(e) => go(e, 1)} aria-label="Ảnh sau"
+          <button onClick={(e) => go(e, 1)} aria-label={tr('Ảnh sau', 'Next photo')}
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronRight className="h-4 w-4" /></button>
           <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
             {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full bg-white transition-all ${k === i ? 'w-4' : 'w-1.5 opacity-60'}`} />)}
@@ -83,8 +84,8 @@ export default function RoomCard({ room, query = '', index = 0 }) {
       <div className="mt-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="truncate font-semibold text-stone-900">{room.title}</h3>
-          <p className="truncate text-sm text-stone-500">{room.city} · {room.room_type_display}</p>
-          <p className="truncate text-sm text-stone-500">{room.max_guests} khách · {room.bedrooms} phòng ngủ · {room.bathrooms} phòng tắm</p>
+          <p className="truncate text-sm text-stone-500">{room.city} · {roomTypeLabel(room.room_type)}</p>
+          <p className="truncate text-sm text-stone-500">{room.max_guests} {tr('khách ·', 'guests ·')} {room.bedrooms} {tr('phòng ngủ ·', 'bedrooms ·')} {room.bathrooms} {tr('phòng tắm', 'bathrooms')}</p>
         </div>
         {room.avg_rating != null && (
           <span className="flex shrink-0 items-center gap-1 text-sm font-medium">
@@ -92,7 +93,7 @@ export default function RoomCard({ room, query = '', index = 0 }) {
           </span>
         )}
       </div>
-      <p className="mt-1 text-[15px]"><span className="font-bold text-stone-900">{formatVND(room.price_per_night)}</span> <span className="text-stone-500">/ đêm</span></p>
+      <p className="mt-1 text-[15px]"><span className="font-bold text-stone-900">{formatVND(room.price_per_night)}</span> <span className="text-stone-500">{tr('/ đêm', '/ night')}</span></p>
     </Link>
   )
 }

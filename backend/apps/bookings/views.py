@@ -1,3 +1,4 @@
+from django.db import transaction
 from drf_spectacular.utils import extend_schema, inline_serializer
 from rest_framework import mixins, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
@@ -72,6 +73,9 @@ class HostBookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
         qs = base_qs()
         if not self.request.user.is_admin_role:
             qs = qs.filter(room__host=self.request.user)
+        if self.request.query_params.get("in_house"):
+            from datetime import date
+            qs = qs.filter(status=Booking.Status.PAID, check_in__lte=date.today())   # khách đang ở / đến ngày trả
         if self.request.query_params.get("needs_assign"):
             from datetime import date
             qs = qs.filter(status__in=[Booking.Status.CONFIRMED, Booking.Status.PAID], unit__isnull=True,
@@ -124,3 +128,14 @@ class HostBookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
         booking = self.get_object()
         booking.complete()
         return self._respond(booking)
+
+    @extend_schema(request=None)
+    @action(detail=True, methods=["post"], url_path="check-out")
+    def check_out(self, request, pk=None):
+        """Chủ nhà xác nhận khách đã trả phòng -> đơn hoàn thành, phòng trống."""
+        from apps.notifications.services import NotificationService
+        with transaction.atomic():
+            booking = Booking.objects.select_for_update().get(pk=self.get_object().pk)
+            booking.check_out_guest()
+        NotificationService.checked_out(booking)
+        return self._respond(base_qs().get(pk=booking.pk))

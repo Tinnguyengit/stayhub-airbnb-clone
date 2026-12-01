@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "apps.reviews",
     "apps.reports",
     "apps.notifications",
+    "apps.assistant",
 ]
 
 MIDDLEWARE = [
@@ -122,6 +123,9 @@ else:
         DATABASES["default"]["OPTIONS"]["python_driver"] = env("DB_PYTHON_DRIVER")
 
 AUTH_USER_MODEL = "accounts.User"
+AUTHENTICATION_BACKENDS = ["apps.accounts.backends.EmailRoleBackend"]
+# email không còn UNIQUE toàn bảng (chỉ UNIQUE theo email + vai trò) -> tắt cảnh báo USERNAME_FIELD
+SILENCED_SYSTEM_CHECKS = ["auth.E003", "auth.W004"]
 
 # Chuỗi migration gốc của token_blacklist có bước ALTER cột token_id đang có
 # ràng buộc UNIQUE -> SQL Server báo lỗi 5074. Dùng một migration gộp, tạo
@@ -165,6 +169,7 @@ REST_FRAMEWORK = {
     "PAGE_SIZE": 12,
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "apps.common.exceptions.custom_exception_handler",
+    "DEFAULT_THROTTLE_RATES": {"assistant": env("ASSISTANT_RATE", "30/min"), "availability": "60/min"},
 }
 
 SIMPLE_JWT = {
@@ -234,6 +239,10 @@ EMAIL_ENABLED = bool(EMAIL_HOST and EMAIL_HOST_USER)
 EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_ENABLED
                  else "django.core.mail.backends.console.EmailBackend")
 PASSWORD_RESET_DEMO = env_bool("PASSWORD_RESET_DEMO", True)
+
+# Trợ lý AI: luôn chạy được theo luật; thêm khóa Google Gemini (aistudio.google.com) để trả lời tự nhiên hơn
+GEMINI_API_KEY = env("GEMINI_API_KEY", "")
+GEMINI_MODEL = env("GEMINI_MODEL", "gemini-2.5-flash")
 
 # Phương thức thanh toán hệ thống cho phép chủ nhà chọn (công tắc chung, mặc định mở cả 3).
 # VD chỉ cho chuyển khoản: ENABLED_PAYMENT_METHODS=bank

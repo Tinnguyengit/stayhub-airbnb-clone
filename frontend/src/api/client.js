@@ -66,4 +66,11 @@ export function errorMessage(err, fallback = 'Đã có lỗi xảy ra') {
   return fallback
 }
 
+// Sau khi chủ nhà / quản trị viên thao tác (xếp phòng, phản hồi, duyệt...) -> làm mới số đếm trên menu
+api.interceptors.response.use((res) => {
+  const m = res.config?.method
+  if (m && m !== 'get' && /\/(host|admin|reviews)\//.test(res.config.url || '')) window.dispatchEvent(new Event('stayhub:refresh-badges'))
+  return res
+})
+
 export default api

@@ -38,7 +38,7 @@ class BookingSerializer(serializers.ModelSerializer):
                   "price_per_night", "cleaning_fee", "service_fee", "total_price",
                   "status", "status_display", "payment_method", "payment_method_display",
                   "hold_expires_at", "note", "cancel_reason", "can_review",
-                  "payment", "review_id", "created_at", "confirmed_at", "assigned_at",
+                  "payment", "review_id", "created_at", "confirmed_at", "assigned_at", "checked_out_at",
                   "cancelled_at"]
 
     def get_category(self, obj) -> dict | None:

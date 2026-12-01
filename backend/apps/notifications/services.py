@@ -40,6 +40,13 @@ class NotificationService:
                           booking, "/trips")
 
     @classmethod
+    def checked_out(cls, booking):
+        return cls.notify(booking.guest, Notification.Kind.SYSTEM,
+                          f"Cảm ơn bạn đã ở {booking.room.title}",
+                          "Chủ nhà đã xác nhận bạn trả phòng. Hãy dành chút thời gian đánh giá kỳ nghỉ nhé!",
+                          booking, "/my-bookings")
+
+    @classmethod
     def booking_cancelled(cls, booking):
         return cls.notify(booking.room.host, Notification.Kind.CANCELLED,
                           f"Đơn #{booking.id} đã bị hủy",

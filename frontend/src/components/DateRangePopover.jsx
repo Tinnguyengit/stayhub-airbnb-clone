@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { DayPicker } from 'react-day-picker'
-import { vi } from 'react-day-picker/locale'
+import { enUS, vi } from 'react-day-picker/locale'
 import 'react-day-picker/style.css'
 import { addDays, differenceInCalendarDays, isBefore, isSameDay, startOfToday } from 'date-fns'
 import { X } from 'lucide-react'
 import { formatDate } from '../utils/format'
+import { getLang, tr } from '../i18n'
 
 /** true khi màn hình đủ rộng để hiện 2 tháng cạnh nhau */
 function useWide(query = '(min-width: 768px)') {
@@ -93,19 +94,19 @@ export default function DateRangePopover({ value, onChange, blocked = [], render
       {renderTrigger({ open, openAt, from, to, active: open ? active : null })}
       {open && (
         <div className={`absolute top-full z-50 mt-2 rounded-3xl border border-stone-200 bg-white p-4 shadow-[var(--shadow-lift)] animate-fade-up ${popoverClass}`}
-          role="dialog" aria-label="Chọn ngày">
+          role="dialog" aria-label={tr('Chọn ngày', 'Select date')}>
           <div className="mb-1 flex items-start justify-between gap-3 px-1">
             <div>
-              <p className="font-semibold text-stone-900">{active === 'to' && from ? 'Chọn ngày trả phòng' : 'Chọn ngày nhận phòng'}</p>
+              <p className="font-semibold text-stone-900">{active === 'to' && from ? tr('Chọn ngày trả phòng', 'Select check-out date') : tr('Chọn ngày nhận phòng', 'Select check-in date')}</p>
               <p className="text-xs text-stone-500">
-                {nights ? `${formatDate(from)} → ${formatDate(to)} · ${nights} đêm`
-                  : from ? `Nhận phòng ${formatDate(from)} – chọn tiếp ngày trả phòng` : 'Ngày gạch ngang là ngày đã kín'}
+                {nights ? tr(`${formatDate(from)} → ${formatDate(to)} · ${nights} đêm`, `${formatDate(from)} → ${formatDate(to)} · ${nights} nights`)
+                  : from ? tr(`Nhận phòng ${formatDate(from)} – chọn tiếp ngày trả phòng`, `Check-in ${formatDate(from)} – now pick check-out`) : tr('Ngày gạch ngang là ngày đã kín', 'Crossed-out dates are fully booked')}
               </p>
             </div>
-            <button type="button" aria-label="Đóng lịch" onClick={() => setOpen(false)} className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100"><X className="h-4 w-4" /></button>
+            <button type="button" aria-label={tr('Đóng lịch', 'Close calendar')} onClick={() => setOpen(false)} className="rounded-full p-1.5 text-stone-500 hover:bg-stone-100"><X className="h-4 w-4" /></button>
           </div>
           <div className="flex justify-center">
-            <DayPicker mode="range" locale={vi} numberOfMonths={n} pagedNavigation
+            <DayPicker mode="range" locale={getLang() === 'en' ? enUS : vi} numberOfMonths={n} pagedNavigation
               selected={from ? { from, to } : undefined}
               onSelect={(_, day) => pick(day)}
               defaultMonth={from || today}
@@ -113,8 +114,8 @@ export default function DateRangePopover({ value, onChange, blocked = [], render
           </div>
           <div className="mt-2 flex items-center justify-between border-t border-stone-100 px-1 pt-3">
             <button type="button" className="text-sm font-semibold text-stone-700 underline underline-offset-2 disabled:opacity-40"
-              disabled={!from} onClick={() => { onChange(undefined); setActive('from') }}>Xóa ngày</button>
-            <button type="button" className="btn-dark rounded-xl px-5 py-2" onClick={() => setOpen(false)}>Đóng</button>
+              disabled={!from} onClick={() => { onChange(undefined); setActive('from') }}>{tr('Xóa ngày', 'Clear dates')}</button>
+            <button type="button" className="btn-dark rounded-xl px-5 py-2" onClick={() => setOpen(false)}>{tr('Đóng', 'Close')}</button>
           </div>
         </div>
       )}

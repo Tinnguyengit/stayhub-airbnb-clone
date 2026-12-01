@@ -25,27 +25,31 @@ import AdminOverview from './pages/admin/AdminOverview'
 import AdminRooms from './pages/admin/AdminRooms'
 import AdminUsers from './pages/admin/AdminUsers'
 import AdminReviews from './pages/admin/AdminReviews'
+import { tr, usePrefs } from './i18n'
+import ChatWidget from './components/ChatWidget'
 
 const HOST_MENU = [
-  { to: '/host', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/host/rooms', label: 'Phòng của tôi', icon: Building2 },
-  { to: '/host/bookings', label: 'Đơn đặt phòng', icon: CalendarCheck },
-  { to: '/host/payout', label: 'Nhận thanh toán', icon: Wallet },
-  { to: '/host/reviews', label: 'Đánh giá', icon: MessageSquare },
-  { to: '/host/revenue', label: 'Báo cáo doanh thu', icon: BarChart3 },
+  { to: '/host', get label() { return tr('Tổng quan', 'Overview') }, icon: LayoutDashboard, end: true },
+  { to: '/host/rooms', badge: 'rooms', get label() { return tr('Phòng của tôi', 'My listings') }, icon: Building2 },
+  { to: '/host/bookings', badge: 'bookings', get label() { return tr('Đơn đặt phòng', 'Bookings') }, icon: CalendarCheck },
+  { to: '/host/payout', get label() { return tr('Nhận thanh toán', 'Payouts') }, icon: Wallet },
+  { to: '/host/reviews', badge: 'reviews', get label() { return tr('Đánh giá', 'Reviews') }, icon: MessageSquare },
+  { to: '/host/revenue', get label() { return tr('Báo cáo doanh thu', 'Revenue report') }, icon: BarChart3 },
 ]
 const ADMIN_MENU = [
-  { to: '/admin', label: 'Tổng quan', icon: LayoutDashboard, end: true },
-  { to: '/admin/rooms', label: 'Kiểm duyệt phòng', icon: ShieldCheck },
-  { to: '/admin/users', label: 'Người dùng', icon: Users },
-  { to: '/admin/reviews', label: 'Đánh giá', icon: MessageSquare },
-  { to: '/admin/revenue', label: 'Báo cáo doanh thu', icon: BarChart3 },
+  { to: '/admin', get label() { return tr('Tổng quan', 'Overview') }, icon: LayoutDashboard, end: true },
+  { to: '/admin/rooms', badge: 'admin_rooms', get label() { return tr('Kiểm duyệt phòng', 'Listing approval') }, icon: ShieldCheck },
+  { to: '/admin/users', get label() { return tr('Người dùng', 'Users') }, icon: Users },
+  { to: '/admin/reviews', get label() { return tr('Đánh giá', 'Reviews') }, icon: MessageSquare },
+  { to: '/admin/revenue', get label() { return tr('Báo cáo doanh thu', 'Revenue report') }, icon: BarChart3 },
 ]
 
 export default function App() {
+  usePrefs()   // đổi ngôn ngữ / giao diện -> vẽ lại toàn bộ
   return (
     <>
     <ScrollToTop />
+    <ChatWidget />
     <Routes>
       <Route element={<MainLayout />}>
         <Route path="/" element={<Home />} />
@@ -59,7 +63,7 @@ export default function App() {
         <Route path="/pay/bank/:id" element={<ProtectedRoute roles={['guest']}><BankTransfer /></ProtectedRoute>} />
         <Route path="*" element={<NotFound />} />
       </Route>
-      <Route path="/host" element={<ProtectedRoute roles={['host']}><DashboardLayout title="Chủ nhà" items={HOST_MENU} /></ProtectedRoute>}>
+      <Route path="/host" element={<ProtectedRoute roles={['host']}><DashboardLayout title={tr('Chủ nhà', 'Hosts')} items={HOST_MENU} /></ProtectedRoute>}>
         <Route index element={<HostDashboard />} />
         <Route path="rooms" element={<HostRooms />} />
         <Route path="rooms/new" element={<RoomForm />} />
@@ -69,7 +73,7 @@ export default function App() {
         <Route path="payout" element={<HostPayout />} />
         <Route path="revenue" element={<RevenueReport />} />
       </Route>
-      <Route path="/admin" element={<ProtectedRoute roles={['admin']}><DashboardLayout title="Quản trị" items={ADMIN_MENU} /></ProtectedRoute>}>
+      <Route path="/admin" element={<ProtectedRoute roles={['admin']}><DashboardLayout title={tr('Quản trị', 'Admin')} items={ADMIN_MENU} /></ProtectedRoute>}>
         <Route index element={<AdminOverview />} />
         <Route path="rooms" element={<AdminRooms />} />
         <Route path="users" element={<AdminUsers />} />
