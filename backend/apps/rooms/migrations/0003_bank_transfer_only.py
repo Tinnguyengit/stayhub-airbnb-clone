@@ -1,6 +1,5 @@
-"""Chuyển sang chỉ nhận chuyển khoản ngân hàng (VNPay tạm tắt bằng ENABLED_PAYMENT_METHODS).
+"""Chuẩn bị bỏ VNPay khỏi các căn hộ hiện có (xem 0004): đảm bảo mỗi căn vẫn còn phương thức thanh toán.
 
-- Không sửa cờ accept_vnpay của chủ nhà (giữ nguyên để bật lại sau).
 - Bật accept_bank_transfer cho mọi căn hộ có chủ nhà đã khai báo tài khoản ngân hàng.
 - Tài khoản demo host5 chưa có tài khoản nhận tiền -> thêm tài khoản mẫu để căn hộ vẫn đặt được.
 """

@@ -111,7 +111,7 @@ export default function Home() {
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
               Ở bất cứ đâu,<br />cũng thấy <span className="bg-gradient-to-r from-brand-600 via-pink-500 to-amber-500 bg-clip-text text-transparent">như ở nhà</span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và chuyển khoản bằng mã VietQR chỉ trong vài phút.</p>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và thanh toán trực tuyến chỉ trong vài phút.</p>
 
 
             <div className="mt-9 flex flex-wrap items-center gap-6 text-sm">
@@ -272,7 +272,7 @@ export default function Home() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: CalendarDays, title: 'Đặt là có phòng', text: 'Không cần chờ duyệt: còn phòng trống là giữ chỗ ngay, không bao giờ đặt trùng.', c: 'from-sky-500 to-indigo-500' },
-            { icon: CreditCard, title: 'Thanh toán VietQR', text: 'Quét mã VietQR bằng app ngân hàng – số tiền và nội dung được điền sẵn, xác nhận đặt phòng ngay.', c: 'from-emerald-500 to-teal-500' },
+            { icon: CreditCard, title: 'Nhiều cách thanh toán', text: 'Chuyển khoản bằng mã VietQR, VNPay hoặc trả tiền khi đến nơi – tùy chủ nhà cho phép.', c: 'from-emerald-500 to-teal-500' },
             { icon: BadgeCheck, title: 'Chủ nhà xác thực', text: 'Mọi phòng đều được quản trị viên kiểm duyệt trước khi hiển thị.', c: 'from-amber-500 to-orange-500' },
             { icon: MessageSquareHeart, title: 'Đánh giá thật', text: 'Chỉ khách đã ở xong mới được đánh giá – minh bạch tuyệt đối.', c: 'from-brand-500 to-pink-500' },
           ].map((f) => (

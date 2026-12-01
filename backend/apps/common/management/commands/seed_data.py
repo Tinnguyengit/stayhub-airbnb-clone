@@ -150,7 +150,7 @@ class Command(BaseCommand):
                 cleaning_fee=r["cleaning"], max_guests=r["guests"], bedrooms=r["bedrooms"],
                 beds=r["beds"], bathrooms=r["baths"],
                 allow_pets=idx in PETS_ALLOWED, allow_children=idx not in NO_CHILDREN,
-                accept_vnpay=True, accept_pay_at_property=idx in PAY_AT_PROPERTY,
+                accept_vnpay=False, accept_pay_at_property=idx in PAY_AT_PROPERTY,
                 accept_bank_transfer=hosts[idx % len(hosts)].email in HOST_PAYOUTS,
                 status=Room.Status.PENDING if idx == len(ROOMS) - 1 else Room.Status.APPROVED)
             names = list(r["amenities"])

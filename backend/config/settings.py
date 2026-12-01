@@ -235,9 +235,9 @@ EMAIL_BACKEND = ("django.core.mail.backends.smtp.EmailBackend" if EMAIL_ENABLED
                  else "django.core.mail.backends.console.EmailBackend")
 PASSWORD_RESET_DEMO = env_bool("PASSWORD_RESET_DEMO", True)
 
-# Phương thức thanh toán đang mở trên toàn hệ thống (công tắc chung – không sửa lựa chọn của từng chủ nhà).
-# Mặc định chỉ chuyển khoản ngân hàng (VietQR); mở lại: ENABLED_PAYMENT_METHODS=vnpay,bank,cash
-ENABLED_PAYMENT_METHODS = [m.strip() for m in env("ENABLED_PAYMENT_METHODS", "bank").split(",") if m.strip()]
+# Phương thức thanh toán hệ thống cho phép chủ nhà chọn (công tắc chung, mặc định mở cả 3).
+# VD chỉ cho chuyển khoản: ENABLED_PAYMENT_METHODS=bank
+ENABLED_PAYMENT_METHODS = [m.strip() for m in env("ENABLED_PAYMENT_METHODS", "vnpay,bank,cash").split(",") if m.strip()]
 
 # ---------------------------------------------------------------------------
 # VNPay sandbox – đăng ký tại https://sandbox.vnpayment.vn/devreg/
