@@ -12,3 +12,4 @@ frontend_dist/
 *_log.txt
 backend/seed_images/_loai/
 *.tgz
+render_deploy_hook.txt

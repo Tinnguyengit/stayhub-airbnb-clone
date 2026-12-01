@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, ChevronRight, Heart, Star } from 'lucide-react'
 import useFavorites from '../hooks/useFavorites'
@@ -10,15 +10,54 @@ export default function RoomCard({ room, query = '', index = 0 }) {
   const fav = useFavorites()
   const loved = fav.has(room.id)
   const superb = room.avg_rating >= 4.8 && room.review_count >= 3
-  const go = (e, d) => { e.preventDefault(); e.stopPropagation(); setI((x) => (x + d + images.length) % images.length) }
+  const track = useRef(null)
+  const paused = useRef(false)          // đang rê chuột / chạm vào ảnh
+  const idle = useRef(0)                // thời điểm người dùng tự lướt gần nhất
+
+  const scrollTo = (k, smooth = true) => {
+    const el = track.current
+    if (el) el.scrollTo({ left: k * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' })
+  }
+  const go = (e, d) => {
+    e.preventDefault(); e.stopPropagation()
+    idle.current = Date.now()
+    scrollTo((i + d + images.length) % images.length)
+  }
+  const onScroll = () => {
+    const el = track.current
+    if (el) setI(Math.round(el.scrollLeft / el.clientWidth))
+  }
+
+  // Tự động chuyển ảnh mỗi ~4 giây khi thẻ đang hiện trên màn hình (dừng khi người dùng đang thao tác)
+  useEffect(() => {
+    const el = track.current
+    if (!el || images.length < 2) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let visible = false
+    const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting && en.intersectionRatio > 0.6 }, { threshold: [0, 0.6, 1] })
+    io.observe(el)
+    const t = setInterval(() => {
+      if (!visible || paused.current || Date.now() - idle.current < 6000 || document.hidden) return
+      const cur = Math.round(el.scrollLeft / el.clientWidth)
+      scrollTo((cur + 1) % images.length)
+    }, 4000 + (index % 4) * 450)
+    return () => { clearInterval(t); io.disconnect() }
+  }, [images.length, index])
 
   return (
     <Link to={`/rooms/${room.id}${query}`} className="group block animate-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
       <div className="relative aspect-[4/3.4] overflow-hidden rounded-2xl bg-stone-100 shadow-sm transition duration-300 group-hover:shadow-[var(--shadow-lift)]">
-        {images.length ? images.map((src, k) => (
-          <img key={src} src={src} alt={room.title} loading="lazy"
-            className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.04] ${k === i ? 'opacity-100' : 'opacity-0'}`} />
-        )) : <div className="flex h-full items-center justify-center text-stone-400">Chưa có ảnh</div>}
+        {images.length ? (
+          <div ref={track} onScroll={onScroll}
+            onPointerEnter={() => { paused.current = true }} onPointerLeave={() => { paused.current = false }}
+            onTouchStart={() => { paused.current = true; idle.current = Date.now() }} onTouchEnd={() => { paused.current = false; idle.current = Date.now() }}
+            className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
+            {images.map((src, k) => (
+              <img key={src} src={src} alt={k === 0 ? room.title : ''} loading={k === 0 ? 'eager' : 'lazy'} draggable={false}
+                className="h-full w-full shrink-0 snap-center snap-always object-cover transition duration-500 group-hover:scale-[1.02]" />
+            ))}
+          </div>
+        ) : <div className="flex h-full items-center justify-center text-stone-400">Chưa có ảnh</div>}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/35 to-transparent" />
 
         {superb && (
@@ -36,7 +75,7 @@ export default function RoomCard({ room, query = '', index = 0 }) {
             className="absolute left-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronLeft className="h-4 w-4" /></button>
           <button onClick={(e) => go(e, 1)} aria-label="Ảnh sau"
             className="absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-white/90 p-1.5 opacity-0 shadow transition group-hover:opacity-100 hover:scale-105"><ChevronRight className="h-4 w-4" /></button>
-          <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
+          <div className="pointer-events-none absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5">
             {images.map((_, k) => <span key={k} className={`h-1.5 rounded-full bg-white transition-all ${k === i ? 'w-4' : 'w-1.5 opacity-60'}`} />)}
           </div>
         </>}

@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { Baby, Banknote, CalendarX, CreditCard, ImagePlus, PawPrint, QrCode, Star, Trash2, X } from 'lucide-react'
 import RoomCategories from '../../components/RoomCategories'
-import { hostApi, roomApi } from '../../api/services'
+import { hostApi, paymentApi, roomApi } from '../../api/services'
 import { errorMessage } from '../../api/client'
 import AmenityIcon from '../../components/AmenityIcon'
 import { Badge, PageLoader, Spinner } from '../../components/ui'
@@ -11,7 +11,8 @@ import { ROOM_STATUS, ROOM_TYPES, formatDate, toISO } from '../../utils/format'
 
 const EMPTY = { title: '', description: '', room_type: 'entire', address: '', city: '', price_per_night: '',
   cleaning_fee: 0, max_guests: 2, bedrooms: 1, beds: 1, bathrooms: 1, amenity_ids: [],
-  allow_children: true, allow_pets: false, accept_vnpay: true, accept_bank_transfer: false, accept_pay_at_property: false }
+  allow_children: true, allow_pets: false, accept_vnpay: false, accept_bank_transfer: true, accept_pay_at_property: false }
+const METHOD_KEY = { accept_vnpay: 'vnpay', accept_bank_transfer: 'bank', accept_pay_at_property: 'cash' }
 const TOGGLES = [
   ['Chính sách lưu trú', [['allow_children', 'Nhận trẻ em dưới 17 tuổi', Baby], ['allow_pets', 'Cho phép mang thú cưng', PawPrint]]],
   ['Phương án thanh toán khách được chọn', [['accept_vnpay', 'VNPay (thẻ ATM / Visa / QR)', CreditCard],
@@ -28,6 +29,7 @@ export default function RoomForm() {
   const [files, setFiles] = useState([])
   const [saving, setSaving] = useState(false)
   const [blocks, setBlocks] = useState([])
+  const [enabled, setEnabled] = useState(null)   // phương thức hệ thống đang mở
   const [block, setBlock] = useState({ start_date: '', end_date: '', reason: '' })
 
   const loadRoom = () => hostApi.room(id).then((r) => {
@@ -36,6 +38,7 @@ export default function RoomForm() {
   })
   useEffect(() => {
     roomApi.amenities().then(setAmenities)
+    paymentApi.methods().then((r) => setEnabled(r.enabled)).catch(() => setEnabled(null))
     if (isEdit) { loadRoom(); hostApi.blockedDates(id).then(setBlocks) }
   }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -97,12 +100,16 @@ export default function RoomForm() {
           <div key={title}>
             <h2 className="mb-3 font-semibold">{title}</h2>
             <div className="space-y-2">
-              {items.map(([k, label, Icon]) => (
-                <label key={k} className={`flex cursor-pointer items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition ${form[k] ? 'border-stone-900 bg-stone-50' : 'border-stone-200'}`}>
-                  <span className="flex items-center gap-2"><Icon className="h-4 w-4 text-stone-600" />{label}</span>
-                  <input type="checkbox" className="h-5 w-5 accent-brand-600" checked={!!form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.checked })} />
-                </label>
-              ))}
+              {items.map(([k, label, Icon]) => {
+                const off = enabled && METHOD_KEY[k] && !enabled.includes(METHOD_KEY[k])
+                return (
+                  <label key={k} className={`flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm transition ${off ? 'cursor-not-allowed border-dashed border-stone-200 bg-stone-50 text-stone-400' : form[k] ? 'cursor-pointer border-stone-900 bg-stone-50' : 'cursor-pointer border-stone-200'}`}>
+                    <span className="flex min-w-0 items-center gap-2"><Icon className="h-4 w-4 shrink-0" />
+                      <span>{label}{off && <span className="block text-xs">Hệ thống đang tạm ngưng – lựa chọn của bạn được giữ lại{form[k] ? ' (đang bật)' : ''}</span>}</span></span>
+                    <input type="checkbox" className="h-5 w-5 shrink-0 accent-brand-600 disabled:opacity-40" disabled={off} checked={!!form[k]} onChange={(e) => setForm({ ...form, [k]: e.target.checked })} />
+                  </label>
+                )
+              })}
             </div>
           </div>
         ))}

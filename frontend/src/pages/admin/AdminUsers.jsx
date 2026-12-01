@@ -27,7 +27,7 @@ export default function AdminUsers() {
       </div>
       {!data ? <PageLoader /> : (
         <div className="card mt-4 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-stone-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-stone-500"><tr><th className="p-3">Người dùng</th><th className="p-3">SĐT</th><th className="p-3">Vai trò</th><th className="p-3">Ngày tham gia</th><th className="p-3">Trạng thái</th><th className="p-3 text-right">Thao tác</th></tr></thead>
             <tbody>
               {data.results.map((u) => (

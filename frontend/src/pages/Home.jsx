@@ -111,7 +111,7 @@ export default function Home() {
             <h1 className="mt-5 text-4xl font-extrabold leading-[1.1] tracking-tight text-stone-900 sm:text-5xl lg:text-6xl">
               Ở bất cứ đâu,<br />cũng thấy <span className="bg-gradient-to-r from-brand-600 via-pink-500 to-amber-500 bg-clip-text text-transparent">như ở nhà</span>
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và thanh toán VNPay chỉ trong vài phút.</p>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-stone-600">Căn hộ, homestay, villa được chủ nhà xác thực trên khắp Việt Nam. Chọn ngày, đặt phòng và chuyển khoản bằng mã VietQR chỉ trong vài phút.</p>
 
 
             <div className="mt-9 flex flex-wrap items-center gap-6 text-sm">
@@ -144,7 +144,7 @@ export default function Home() {
               </div>
             )}
             <div className="absolute bottom-[200px] right-[44%] animate-float rounded-2xl bg-stone-900 p-3 pr-4 text-white shadow-[var(--shadow-lift)] [animation-delay:1.2s]">
-              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"><CreditCard className="h-4 w-4" /></span>Thanh toán VNPay</p>
+              <p className="flex items-center gap-2 text-sm font-semibold"><span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500"><CreditCard className="h-4 w-4" /></span>Chuyển khoản VietQR</p>
               <p className="mt-0.5 pl-10 text-xs text-stone-300">An toàn · Xác nhận tức thì</p>
             </div>
           </div>
@@ -272,7 +272,7 @@ export default function Home() {
         <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {[
             { icon: CalendarDays, title: 'Đặt là có phòng', text: 'Không cần chờ duyệt: còn phòng trống là giữ chỗ ngay, không bao giờ đặt trùng.', c: 'from-sky-500 to-indigo-500' },
-            { icon: CreditCard, title: '3 cách thanh toán', text: 'VNPay, chuyển khoản bằng mã VietQR hoặc trả tiền khi đến nơi – tùy chủ nhà cho phép.', c: 'from-emerald-500 to-teal-500' },
+            { icon: CreditCard, title: 'Thanh toán VietQR', text: 'Quét mã VietQR bằng app ngân hàng – số tiền và nội dung được điền sẵn, xác nhận đặt phòng ngay.', c: 'from-emerald-500 to-teal-500' },
             { icon: BadgeCheck, title: 'Chủ nhà xác thực', text: 'Mọi phòng đều được quản trị viên kiểm duyệt trước khi hiển thị.', c: 'from-amber-500 to-orange-500' },
             { icon: MessageSquareHeart, title: 'Đánh giá thật', text: 'Chỉ khách đã ở xong mới được đánh giá – minh bạch tuyệt đối.', c: 'from-brand-500 to-pink-500' },
           ].map((f) => (

@@ -180,9 +180,14 @@ class RoomWriteSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({"images": "Cần ít nhất 1 hình ảnh."})
         get = lambda k: attrs.get(k, getattr(self.instance, k, None) if self.instance else
                                   Room._meta.get_field(k).default)
-        if not (get("accept_vnpay") or get("accept_bank_transfer") or get("accept_pay_at_property")):
-            raise serializers.ValidationError(
-                {"accept_vnpay": "Cần bật ít nhất một phương án thanh toán."})
+        from django.conf import settings
+        on = {"vnpay": get("accept_vnpay"), "bank": get("accept_bank_transfer"),
+              "cash": get("accept_pay_at_property")}
+        if not any(v for k, v in on.items() if k in settings.ENABLED_PAYMENT_METHODS):
+            raise serializers.ValidationError({"accept_bank_transfer":
+                "Cần bật ít nhất một phương án thanh toán đang được hệ thống cho phép "
+                "(hiện tại: chuyển khoản ngân hàng)." if settings.ENABLED_PAYMENT_METHODS == ["bank"]
+                else "Cần bật ít nhất một phương án thanh toán."})
         return attrs
 
     def to_representation(self, instance):

@@ -210,4 +210,5 @@ HOST_PAYOUTS = {
     "host2@airbnb.local": ("970422", "MB Bank", "0901000002", "TRAN THI BINH"),
     "host3@airbnb.local": ("970407", "Techcombank", "19034567890123", "LE HOANG CUONG"),
     "host4@airbnb.local": ("970418", "BIDV", "31410001234567", "PHAM NGOC DIEP"),
+    "host5@airbnb.local": ("970405", "Agribank", "5100205123456", "VO MINH DUC"),
 }

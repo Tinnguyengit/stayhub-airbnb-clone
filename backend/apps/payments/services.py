@@ -1,6 +1,7 @@
 import json
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -73,6 +74,9 @@ class PaymentService:
                               "đã hủy hoặc hết thời gian giữ chỗ).")
         if booking.payment_method != method:
             raise DomainError(f"Đơn này chọn phương thức “{booking.get_payment_method_display()}”.")
+        if method == Booking.PaymentMethod.VNPAY and method not in settings.ENABLED_PAYMENT_METHODS:
+            raise DomainError("Thanh toán VNPay đang tạm ngưng – vui lòng hủy đơn và đặt lại bằng chuyển khoản.",
+                              "method_disabled")
 
     @staticmethod
     def bank_transfer_info(booking, user):

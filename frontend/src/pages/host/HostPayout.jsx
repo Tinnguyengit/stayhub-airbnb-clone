@@ -76,6 +76,7 @@ export default function HostPayout() {
       <div className="card space-y-4 p-6">
         <h2 className="flex items-center gap-2 font-semibold"><CreditCard className="h-5 w-5 text-brand-600" />VNPay của bạn
           {form.vnpay_configured && <span className="flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700"><CheckCircle2 className="h-3.5 w-3.5" />Đã cấu hình</span>}</h2>
+        <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">Thanh toán VNPay đang tạm ngưng trên toàn hệ thống – khách hiện chỉ thanh toán bằng chuyển khoản ngân hàng. Thông tin VNPay của bạn vẫn được lưu để dùng lại sau.</p>
         <p className="text-sm text-stone-500">Nhập Terminal ID (TMN code) và chuỗi bí mật (hash secret) do VNPay cấp – đăng ký thử nghiệm miễn phí tại sandbox.vnpayment.vn. Để trống, hệ thống dùng cổng VNPay mô phỏng.</p>
         <div className="grid gap-4 sm:grid-cols-2">
           <div><label className="label">TMN code</label><input className="input" value={form.vnpay_tmn_code} onChange={set('vnpay_tmn_code')} placeholder="VD: 2QXUI4J4" /></div>

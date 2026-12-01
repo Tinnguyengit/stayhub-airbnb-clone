@@ -34,6 +34,7 @@ export const paymentApi = {
   create: (booking_id, bank_code) => d(api.post('/payments/vnpay/create/', { booking_id, bank_code })),
   verifyReturn: (search) => d(api.get(`/payments/vnpay/return/${search}`)),
   banks: () => d(api.get('/payments/banks/')),
+  methods: () => d(api.get('/payments/methods/')),
   bankQR: (booking_id) => d(api.get('/payments/bank/qr/', { params: { booking_id } })),
   bankComplete: (booking_id) => d(api.post('/payments/bank/complete/', { booking_id })),
 }

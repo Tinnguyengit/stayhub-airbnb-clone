@@ -84,7 +84,9 @@ class Room(TimeStampedModel):
 
     @property
     def payment_methods(self):
-        """Các phương án thanh toán khách được chọn cho căn hộ này."""
+        """Các phương án thanh toán khách được chọn cho căn hộ này
+        (giao giữa lựa chọn của chủ nhà và công tắc chung ENABLED_PAYMENT_METHODS)."""
+        from django.conf import settings
         out = []
         if self.accept_vnpay:
             out.append("vnpay")
@@ -93,7 +95,7 @@ class Room(TimeStampedModel):
             out.append("bank")
         if self.accept_pay_at_property:
             out.append("cash")
-        return out
+        return [m for m in out if m in settings.ENABLED_PAYMENT_METHODS]
 
 
 class RoomCategory(models.Model):

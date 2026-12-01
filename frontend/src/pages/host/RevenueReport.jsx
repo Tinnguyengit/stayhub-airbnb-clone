@@ -68,7 +68,7 @@ export default function RevenueReport() {
           </div>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-stone-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-stone-500">
               <tr><th className="p-3">Phòng</th><th className="p-3 text-right">Số đơn</th><th className="p-3 text-right">Số đêm</th><th className="p-3 text-right">Lấp đầy</th><th className="p-3 text-right">Điểm TB</th><th className="p-3 text-right">Doanh thu</th></tr>
             </thead>
@@ -82,7 +82,7 @@ export default function RevenueReport() {
                     <div className="ml-auto flex w-28 items-center gap-2"><div className="h-1.5 flex-1 rounded-full bg-stone-100"><div className="h-1.5 rounded-full bg-brand-500" style={{ width: `${r.occupancy_rate}%` }} /></div><span className="w-10 text-xs">{r.occupancy_rate}%</span></div>
                   </td>
                   <td className="p-3 text-right">{r.avg_rating ?? '—'}</td>
-                  <td className="p-3 text-right font-semibold">{formatVND(r.revenue)}</td>
+                  <td className="whitespace-nowrap p-3 text-right font-semibold">{formatVND(r.revenue)}</td>
                 </tr>
               ))}
             </tbody>

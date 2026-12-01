@@ -88,6 +88,17 @@ class VNPayIPNView(APIView):
 
 
 # ---------------- Chuyển khoản VietQR ----------------
+class PaymentMethodsView(APIView):
+    """GET /api/payments/methods/ – các phương thức thanh toán đang mở trên toàn hệ thống."""
+
+    permission_classes = [permissions.AllowAny]
+
+    @extend_schema(responses=OpenApiTypes.OBJECT)
+    def get(self, request):
+        from django.conf import settings
+        return Response({"enabled": settings.ENABLED_PAYMENT_METHODS})
+
+
 class BankListView(APIView):
     """GET /api/payments/banks/ – danh sách ngân hàng (mã BIN) để chủ nhà chọn."""
 

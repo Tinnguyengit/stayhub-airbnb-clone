@@ -129,6 +129,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
 
       <div className="mt-4">
         <p className="mb-2 text-sm font-semibold">Phương thức thanh toán</p>
+        {!room.payment_methods.length && <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-800">Chủ nhà chưa thiết lập tài khoản nhận chuyển khoản nên chưa nhận đặt phòng trực tuyến.</p>}
         <div className="space-y-2">
           {room.payment_methods.map((m) => {
             const Icon = METHOD_ICON[m]

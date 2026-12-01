@@ -5,7 +5,7 @@ import Navbar, { Logo } from './Navbar'
 const COLS = [
   ['Khám phá', [['Hà Nội', '/?location=Hà Nội'], ['TP. Hồ Chí Minh', '/?location=Hồ Chí Minh'], ['Đà Nẵng', '/?location=Đà Nẵng'], ['Đà Lạt', '/?location=Đà Lạt'], ['Phú Quốc', '/?location=Phú Quốc']]],
   ['Chủ nhà', [['Đăng phòng cho thuê', '/register'], ['Quản lý cho thuê', '/host'], ['Báo cáo doanh thu', '/host/revenue']]],
-  ['Hỗ trợ', [['Chính sách hủy phòng', '/'], ['Thanh toán VNPay', '/'], ['Tài khoản của tôi', '/profile']]],
+  ['Hỗ trợ', [['Chính sách hủy phòng', '/'], ['Thanh toán chuyển khoản', '/'], ['Tài khoản của tôi', '/profile']]],
 ]
 
 export default function MainLayout() {

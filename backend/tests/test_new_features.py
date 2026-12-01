@@ -160,3 +160,36 @@ class NewFeatureTests(BaseAPITest):
         # Khách không vào được API của chủ nhà
         self.login(self.guest)
         self.assertEqual(self.client.get("/api/host/payout/").status_code, 403)
+
+
+from django.test import override_settings as _ovr
+
+
+@_ovr(ENABLED_PAYMENT_METHODS=["bank"])
+class BankOnlySwitchTests(BaseAPITest):
+    """Công tắc chung: VNPay tạm tắt, chỉ nhận chuyển khoản – cờ của chủ nhà vẫn giữ nguyên."""
+
+    def setUp(self):
+        super().setUp()
+        from apps.accounts.models import HostPayout
+        HostPayout.objects.create(user=self.host, bank_bin="970436", bank_name="Vietcombank",
+                                  account_no="0123456789", account_name="HOST")
+        self.room.accept_vnpay = True
+        self.room.accept_bank_transfer = True
+        self.room.save()
+
+    def test_vnpay_hidden_but_flag_kept(self):
+        r = self.client.get(f"/api/rooms/{self.room.id}/")
+        self.assertEqual(r.data["payment_methods"], ["bank"])
+        self.room.refresh_from_db()
+        self.assertTrue(self.room.accept_vnpay)
+        self.assertEqual(self.client.get("/api/payments/methods/").data["enabled"], ["bank"])
+
+    def test_booking_with_vnpay_rejected(self):
+        self.login(self.guest)
+        r = self.client.post("/api/bookings/", {"room_id": self.room.id, "check_in": d(10), "check_out": d(12),
+                                                "adults": 1, "payment_method": "vnpay"})
+        self.assertEqual(r.status_code, 400)
+        r = self.client.post("/api/bookings/", {"room_id": self.room.id, "check_in": d(10), "check_out": d(12),
+                                                "adults": 1, "payment_method": "bank"})
+        self.assertEqual(r.status_code, 201)

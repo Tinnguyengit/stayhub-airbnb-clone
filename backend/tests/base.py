@@ -21,7 +21,7 @@ def d(days):
     return (date.today() + timedelta(days=days)).isoformat()
 
 
-@override_settings(VNPAY={"TMN_CODE": "", "HASH_SECRET": "", "PAYMENT_URL": "x",
+@override_settings(ENABLED_PAYMENT_METHODS=["vnpay", "bank", "cash"], VNPAY={"TMN_CODE": "", "HASH_SECRET": "", "PAYMENT_URL": "x",
                           "RETURN_URL": "http://localhost:5173/payment/vnpay-return",
                           "VERSION": "2.1.0"})
 class BaseAPITest(APITestCase):
