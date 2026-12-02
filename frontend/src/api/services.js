@@ -22,7 +22,7 @@ export const roomApi = {
   stats: () => d(api.get('/rooms/stats/')),
   unavailable: (id) => d(api.get(`/rooms/${id}/unavailable-dates/`)),
   quote: (id, check_in, check_out, category_id) => d(api.get(`/rooms/${id}/quote/`, { params: { check_in, check_out, category_id } })),
-  availability: (id, check_in, check_out) => d(api.get(`/rooms/${id}/availability/`, { params: { check_in, check_out } })),
+  availability: (id, check_in, check_out, rooms, guests) => d(api.get(`/rooms/${id}/availability/`, { params: { check_in, check_out, rooms, guests } })),
   amenities: () => d(api.get('/amenities/')),
 }
 
@@ -73,6 +73,12 @@ export const hostApi = {
   createCategory: (payload) => d(api.post('/host/categories/', payload)),
   updateCategory: (id, payload) => d(api.patch(`/host/categories/${id}/`, payload)),
   deleteCategory: (id) => api.delete(`/host/categories/${id}/`),
+  priceRules: (roomId) => d(api.get('/host/price-rules/', { params: { room: roomId } })),
+  createPriceRule: (payload) => d(api.post('/host/price-rules/', payload)),
+  updatePriceRule: (id, payload) => d(api.patch(`/host/price-rules/${id}/`, payload)),
+  deletePriceRule: (id) => api.delete(`/host/price-rules/${id}/`),
+  uploadCategoryImages: (id, files) => { const fd = new FormData(); files.forEach((f) => fd.append('images', f)); return d(api.post(`/host/categories/${id}/images/`, fd)) },
+  deleteCategoryImage: (id, imageId) => api.delete(`/host/categories/${id}/images/${imageId}/`),
   payout: () => d(api.get('/host/payout/')),
   savePayout: (payload) => d(api.put('/host/payout/', payload)),
 }

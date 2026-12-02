@@ -14,7 +14,7 @@ from apps.bookings.views import BookingViewSet, HostBookingViewSet
 from apps.notifications.views import NotificationViewSet
 from apps.payments.views import HostPayoutView
 from apps.reviews.views import AdminReviewViewSet, ReviewViewSet
-from apps.rooms.views import (AdminRoomViewSet, AmenityViewSet, HostCategoryViewSet,
+from apps.rooms.views import (AdminRoomViewSet, AmenityViewSet, HostCategoryViewSet, HostPriceRuleViewSet,
                               HostRoomViewSet, RoomViewSet)
 
 router = DefaultRouter()
@@ -25,6 +25,7 @@ router.register("reviews", ReviewViewSet, basename="review")
 router.register("host/rooms", HostRoomViewSet, basename="host-room")
 router.register("host/bookings", HostBookingViewSet, basename="host-booking")
 router.register("host/categories", HostCategoryViewSet, basename="host-category")
+router.register("host/price-rules", HostPriceRuleViewSet, basename="host-price-rule")
 router.register("notifications", NotificationViewSet, basename="notification")
 router.register("admin/users", AdminUserViewSet, basename="admin-user")
 router.register("admin/rooms", AdminRoomViewSet, basename="admin-room")

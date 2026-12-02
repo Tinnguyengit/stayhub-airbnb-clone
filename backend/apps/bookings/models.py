@@ -69,6 +69,8 @@ class Booking(TimeStampedModel):
     price_per_night = models.DecimalField(max_digits=12, decimal_places=0)
     cleaning_fee = models.DecimalField(max_digits=12, decimal_places=0, default=0)
     service_fee = models.DecimalField(max_digits=12, decimal_places=0, default=0)
+    extra_fee = models.DecimalField("Phí loại phòng", max_digits=12, decimal_places=0, default=0)
+    tax_amount = models.DecimalField("Thuế", max_digits=12, decimal_places=0, default=0)
     total_price = models.DecimalField("Tổng tiền", max_digits=14, decimal_places=0)
     status = models.CharField(max_length=10, choices=Status.choices,
                               default=Status.PENDING, db_index=True)

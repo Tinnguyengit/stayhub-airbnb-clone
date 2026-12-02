@@ -72,13 +72,13 @@ class BookingService:
                    f"“{category.name}” chỉ còn {free} phòng trống trong khoảng ngày này.")
             raise DomainError(msg, "not_available", 409)
 
-        q = PricingService.quote(room, check_in, check_out, category, rooms)
+        q = PricingService.quote(room, check_in, check_out, category, rooms, total_guests)
         booking = Booking.objects.create(
             guest=guest, room=room, category=category, check_in=check_in, check_out=check_out, rooms_count=rooms,
             adults=adults, children=children or 0, has_pets=has_pets, num_guests=total_guests,
             payment_method=payment_method, note=note, nights=q.nights,
             price_per_night=q.price_per_night, cleaning_fee=q.cleaning_fee,
-            service_fee=q.service_fee, total_price=q.total,
+            service_fee=q.service_fee, extra_fee=q.extra_fee, tax_amount=q.tax, total_price=q.total,
             status=Booking.Status.CONFIRMED, confirmed_at=timezone.now(),
         )
         NotificationService.booking_created(booking)

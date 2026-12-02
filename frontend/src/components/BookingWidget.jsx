@@ -41,12 +41,16 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const blocked = useMemo(() => unavailable.map((r) => ({ from: parseISO(r.start), to: parseISO(r.end) })), [unavailable])
 
   // Số phòng còn trống của từng loại phòng trong khoảng ngày đã chọn
+  // (kèm báo giá theo từng đêm: cuối tuần, mùa / lễ – tết, giá theo số khách / phòng)
+  useEffect(() => { setAvail(null) }, [range, room.id])
+  const guestCount = adults + children
   useEffect(() => {
-    setAvail(null)
     if (!range?.from || !range?.to) return
-    roomApi.availability(room.id, toISO(range.from), toISO(range.to))
-      .then(setAvail).catch((e) => toast.error(errorMessage(e)))
-  }, [range, room.id])
+    let alive = true
+    roomApi.availability(room.id, toISO(range.from), toISO(range.to), rooms, guestCount)
+      .then((d) => alive && setAvail(d)).catch((e) => toast.error(errorMessage(e)))
+    return () => { alive = false }
+  }, [range, room.id, rooms, guestCount])
 
   const cat = room.categories.find((c) => c.id === categoryId) || room.categories[0]
   const catAvail = avail?.find((a) => a.category_id === cat?.id)
@@ -57,10 +61,21 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const capacity = cat ? cat.max_guests * rooms : 0
   const tooMany = cat && total > capacity
   const nights = range?.from && range?.to ? Math.round((range.to - range.from) / 86400000) : 0
-  const subtotal = cat ? cat.price_per_night * nights * rooms : 0
-  const service = Math.round(subtotal * 0.05)
-  const cleaning = Number(room.cleaning_fee) * rooms
-  const grand = subtotal + cleaning + service
+  // Số liệu lấy từ báo giá máy chủ (giá từng đêm); chưa có báo giá thì tạm tính theo giá chuẩn
+  const q = catAvail && catAvail.nights === nights ? catAvail : null
+  const avgPrice = q ? q.avg_price : Number(cat?.price_per_night || 0)
+  const subtotal = q ? q.subtotal : avgPrice * nights * rooms
+  const service = q ? q.service_fee : Math.round(subtotal * 0.05)
+  const cleaning = q ? q.cleaning_fee : Number(room.cleaning_fee) * rooms
+  const taxRate = Number(cat?.tax_rate || 0)
+  const tax = q ? q.tax : Math.round(subtotal * taxRate / 100)            // thuế của loại phòng
+  const extraFee = q ? q.extra_fee : Number(cat?.extra_fee || 0) * nights * rooms   // phí / đêm / phòng
+  const grand = q ? q.total : subtotal + cleaning + service + tax + extraFee
+  // Các đêm có giá đặc biệt (cuối tuần, lễ – tết, mùa cao điểm), gộp theo nhãn
+  const special = q ? Object.values(q.nightly.filter((n) => n.label).reduce((acc, n) => {
+    const k = `${n.label}|${n.percent}`; (acc[k] ||= { label: n.label, percent: n.percent, count: 0 }).count++; return acc
+  }, {})) : []
+  const occupancyNote = q && q.base_price !== Number(cat?.price_per_night)
 
   const submit = async () => {
     if (!user) return navigate('/login', { state: { from: location } })
@@ -165,8 +180,16 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
       {nights > 0 && cat && (
         <div className="mt-4 space-y-2 text-sm">
           {catAvail && !catAvail.free_units && <p className="rounded-lg bg-red-50 p-2 text-red-700">“{cat.name}{tr('” đã hết phòng trong khoảng ngày này.', '” is sold out for these dates.')}</p>}
-          <Row label={tr(`${formatVND(cat.price_per_night)} × ${nights} đêm${rooms > 1 ? ` × ${rooms} phòng` : ''}`, `${formatVND(cat.price_per_night)} × ${nights} nights${rooms > 1 ? ` × ${rooms} rooms` : ''}`)} value={formatVND(subtotal)} />
+          <Row label={tr(`${formatVND(avgPrice)}${special.length ? ' (trung bình)' : ''} × ${nights} đêm${rooms > 1 ? ` × ${rooms} phòng` : ''}`, `${formatVND(avgPrice)}${special.length ? ' (avg)' : ''} × ${nights} nights${rooms > 1 ? ` × ${rooms} rooms` : ''}`)} value={formatVND(subtotal)} />
+          {(special.length > 0 || occupancyNote) && (
+            <ul className="-mt-1 space-y-0.5 pl-3 text-xs text-stone-500" data-testid="price-notes">
+              {occupancyNote && <li>{tr(`Giá cho ${Math.ceil((adults + children) / rooms)} khách/phòng: ${formatVND(q.base_price)}/đêm`, `Price for ${Math.ceil((adults + children) / rooms)} guest(s)/room: ${formatVND(q.base_price)}/night`)}</li>}
+              {special.map((s) => <li key={s.label + s.percent}>{s.count} {tr('đêm', 'night(s)')} {s.label === 'Cuối tuần' ? tr('cuối tuần', 'weekend') : s.label} ({s.percent > 0 ? '+' : ''}{s.percent}%)</li>)}
+            </ul>
+          )}
           <Row label={rooms > 1 ? tr(`Phí dọn dẹp × ${rooms} phòng`, `Cleaning fee × ${rooms} rooms`) : tr('Phí dọn dẹp', 'Cleaning fee')} value={formatVND(cleaning)} />
+          {extraFee > 0 && <Row label={tr(`Phí phòng ${formatVND(cat.extra_fee)} × ${nights} đêm${rooms > 1 ? ` × ${rooms} phòng` : ''}`, `Room fee ${formatVND(cat.extra_fee)} × ${nights} nights${rooms > 1 ? ` × ${rooms} rooms` : ''}`)} value={formatVND(extraFee)} />}
+          {tax > 0 && <Row label={tr(`Thuế (${taxRate}%)`, `Tax (${taxRate}%)`)} value={formatVND(tax)} />}
           <Row label={tr('Phí dịch vụ (5%)', 'Service fee (5%)')} value={formatVND(service)} />
           <div className="border-t border-stone-200 pt-2"><Row label={<b>{tr('Tổng cộng', 'Total')}</b>} value={<b>{formatVND(grand)}</b>} /></div>
         </div>

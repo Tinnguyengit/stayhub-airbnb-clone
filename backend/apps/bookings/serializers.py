@@ -37,7 +37,7 @@ class BookingSerializer(serializers.ModelSerializer):
         model = Booking
         fields = ["id", "room", "guest", "category", "unit", "units", "rooms_count", "check_in", "check_out",
                   "num_guests", "adults", "children", "has_pets", "nights",
-                  "price_per_night", "cleaning_fee", "service_fee", "total_price",
+                  "price_per_night", "cleaning_fee", "service_fee", "extra_fee", "tax_amount", "total_price",
                   "status", "status_display", "payment_method", "payment_method_display",
                   "hold_expires_at", "note", "cancel_reason", "can_review",
                   "payment", "review_id", "created_at", "confirmed_at", "assigned_at", "checked_out_at",

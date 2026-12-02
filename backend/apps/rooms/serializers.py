@@ -1,9 +1,10 @@
+from decimal import Decimal
 from django.conf import settings
 from rest_framework import serializers
 
 from apps.accounts.serializers import PublicUserSerializer
 
-from .models import Amenity, BlockedDate, Room, RoomCategory, RoomImage, RoomUnit
+from .models import Amenity, BlockedDate, CategoryImage, PriceRule, Room, RoomCategory, RoomImage, RoomUnit
 
 
 class AmenitySerializer(serializers.ModelSerializer):
@@ -36,16 +37,86 @@ class RoomUnitSerializer(serializers.ModelSerializer):
         fields = ["id", "code", "floor", "is_active"]
 
 
+class PriceRuleSerializer(serializers.ModelSerializer):
+    category_name = serializers.CharField(source="category.name", read_only=True, default=None)
+
+    class Meta:
+        model = PriceRule
+        fields = ["id", "room", "category", "category_name", "name", "start_date", "end_date", "adjust_percent"]
+
+    def validate(self, attrs):
+        room = attrs.get("room", getattr(self.instance, "room", None))
+        user = self.context["request"].user
+        if room is None or (room.host_id != user.id and not user.is_admin_role):
+            raise serializers.ValidationError({"room": "Không tìm thấy căn hộ."})
+        cat = attrs.get("category", getattr(self.instance, "category", None))
+        if cat is not None and cat.room_id != room.id:
+            raise serializers.ValidationError({"category": "Loại phòng không thuộc căn hộ này."})
+        s = attrs.get("start_date", getattr(self.instance, "start_date", None))
+        e = attrs.get("end_date", getattr(self.instance, "end_date", None))
+        if s and e and e < s:
+            raise serializers.ValidationError({"end_date": "Ngày kết thúc phải sau ngày bắt đầu."})
+        return attrs
+
+
+class CategoryImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CategoryImage
+        fields = ["id", "image", "order"]
+        read_only_fields = ["id", "image"]
+
+
 class RoomCategorySerializer(serializers.ModelSerializer):
-    """Loại phòng (công khai): kèm số phòng cụ thể đang mở bán."""
+    """Loại phòng (công khai): kèm số phòng cụ thể đang mở bán và ảnh riêng của loại phòng."""
 
     kind_display = serializers.CharField(source="get_kind_display", read_only=True)
     unit_count = serializers.SerializerMethodField()
+    images = CategoryImageSerializer(many=True, read_only=True)
 
     class Meta:
         model = RoomCategory
-        fields = ["id", "name", "kind", "kind_display", "price_per_night", "max_guests", "beds",
-                  "area", "unit_count"]
+        fields = ["id", "name", "kind", "kind_display", "price_per_night", "tax_rate", "extra_fee",
+                  "max_guests", "beds", "area", "unit_count", "description", "view", "bathroom_items",
+                  "room_amenities", "smoking_allowed", "images", "weekend_rate", "occupancy_prices"]
+
+    def validate_occupancy_prices(self, v):
+        if v in (None, ""):
+            return {}
+        if not isinstance(v, dict):
+            raise serializers.ValidationError("Phải là bảng {số khách: giá}.")
+        out = {}
+        for k, price in v.items():
+            if price in (None, "", 0, "0"):
+                continue
+            try:
+                n, p = int(k), int(Decimal(str(price)))
+            except (ValueError, ArithmeticError):
+                raise serializers.ValidationError("Số khách và giá phải là số.")
+            if n < 1 or n > 50 or p < 1:
+                raise serializers.ValidationError("Số khách từ 1 và giá phải lớn hơn 0.")
+            out[str(n)] = p
+        return out
+
+    @staticmethod
+    def _clean_list(items):
+        if items in (None, ""):
+            return []
+        if not isinstance(items, list):
+            raise serializers.ValidationError("Phải là danh sách.")
+        out = []
+        for x in items:
+            x = str(x).strip()[:60]
+            if x and x not in out:
+                out.append(x)
+        if len(out) > 40:
+            raise serializers.ValidationError("Tối đa 40 mục.")
+        return out
+
+    def validate_bathroom_items(self, v):
+        return self._clean_list(v)
+
+    def validate_room_amenities(self, v):
+        return self._clean_list(v)
 
     def get_unit_count(self, obj) -> int:
         return sum(1 for u in obj.units.all() if u.is_active)
@@ -130,6 +201,7 @@ class RoomDetailSerializer(_RatingMixin, serializers.ModelSerializer):
     categories = serializers.SerializerMethodField()
     payment_methods = serializers.ListField(child=serializers.CharField(), read_only=True)
     map_link = serializers.CharField(read_only=True)
+    price_rules = serializers.SerializerMethodField()
     map_embed = serializers.CharField(read_only=True)
 
     class Meta:
@@ -139,8 +211,15 @@ class RoomDetailSerializer(_RatingMixin, serializers.ModelSerializer):
                   "bedrooms", "beds", "bathrooms", "amenities", "images", "status",
                   "status_display", "reject_reason", "avg_rating", "review_count",
                   "allow_pets", "allow_children", "accept_vnpay", "accept_bank_transfer",
-                  "accept_pay_at_property", "payment_methods", "categories",
+                  "accept_pay_at_property", "payment_methods", "categories", "price_rules",
                   "created_at", "updated_at"]
+
+    def get_price_rules(self, obj) -> list[dict]:
+        """Các dịp giá đặc biệt sắp tới (mùa du lịch, lễ – tết) để khách biết trước."""
+        from datetime import date
+        return [{"name": r.name, "start_date": r.start_date, "end_date": r.end_date, "category": r.category_id,
+                 "adjust_percent": float(r.adjust_percent)}
+                for r in obj.price_rules.filter(end_date__gte=date.today()).order_by("start_date")[:20]]
 
     def get_categories(self, obj) -> list[dict]:
         cats = [c for c in obj.categories.all() if c.is_active]
@@ -162,13 +241,18 @@ class RoomWriteSerializer(serializers.ModelSerializer):
     accept_vnpay = serializers.BooleanField(required=False, default=True)
     accept_bank_transfer = serializers.BooleanField(required=False, default=False)
     accept_pay_at_property = serializers.BooleanField(required=False, default=False)
+    # Không phải cột của căn hộ: áp vào loại phòng mặc định khi tạo / loại phòng duy nhất khi sửa
+    tax_rate = serializers.DecimalField(max_digits=5, decimal_places=2, min_value=0, max_value=100,
+                                        required=False, write_only=True)
+    extra_fee = serializers.DecimalField(max_digits=12, decimal_places=0, min_value=0,
+                                         required=False, write_only=True)
 
     class Meta:
         model = Room
         fields = ["id", "title", "description", "room_type", "address", "city", "map_url",
                   "price_per_night", "cleaning_fee", "max_guests", "bedrooms", "beds",
                   "bathrooms", "amenity_ids", "images", "allow_pets", "allow_children",
-                  "accept_vnpay", "accept_bank_transfer", "accept_pay_at_property"]
+                  "accept_vnpay", "accept_bank_transfer", "accept_pay_at_property", "tax_rate", "extra_fee"]
 
     def validate_map_url(self, url):
         from urllib.parse import urlparse

@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { Baby, Banknote, CalendarX, CreditCard, ImagePlus, PawPrint, QrCode, Star, Trash2, X } from 'lucide-react'
 import RoomCategories from '../../components/RoomCategories'
+import PriceRules from '../../components/PriceRules'
 import { hostApi, paymentApi, roomApi } from '../../api/services'
 import { errorMessage } from '../../api/client'
 import AmenityIcon from '../../components/AmenityIcon'
@@ -11,7 +12,7 @@ import { ROOM_STATUS, ROOM_TYPES, formatDate, toISO } from '../../utils/format'
 
 const EMPTY = { title: '', description: '', room_type: 'entire', address: '', city: '', map_url: '', price_per_night: '',
   cleaning_fee: 0, max_guests: 2, bedrooms: 1, beds: 1, bathrooms: 1, amenity_ids: [],
-  allow_children: true, allow_pets: false, accept_vnpay: false, accept_bank_transfer: true, accept_pay_at_property: false }
+  tax_rate: 0, extra_fee: 0, allow_children: true, allow_pets: false, accept_vnpay: false, accept_bank_transfer: true, accept_pay_at_property: false }
 const METHOD_KEY = { accept_vnpay: 'vnpay', accept_bank_transfer: 'bank', accept_pay_at_property: 'cash' }
 const TOGGLES = [
   ['Chính sách lưu trú', [['allow_children', 'Nhận trẻ em dưới 17 tuổi', Baby], ['allow_pets', 'Cho phép mang thú cưng', PawPrint]]],
@@ -34,8 +35,11 @@ export default function RoomForm() {
 
   const loadRoom = () => hostApi.room(id).then((r) => {
     setRoom(r)
-    setForm({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k]])), amenity_ids: r.amenities.map((a) => a.id) })
+    const one = r.categories?.length === 1 ? r.categories[0] : null   // 1 loại phòng: giá / thuế / phí sửa ngay tại đây
+    setForm({ ...EMPTY, ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, r[k] ?? EMPTY[k]])), amenity_ids: r.amenities.map((a) => a.id),
+      tax_rate: one ? Number(one.tax_rate) : 0, extra_fee: one ? Number(one.extra_fee) : 0, price_per_night: one ? one.price_per_night : r.price_per_night })
   })
+  const multiCats = isEdit && room?.categories?.length > 1
   useEffect(() => {
     roomApi.amenities().then(setAmenities)
     paymentApi.methods().then((r) => setEnabled(r.enabled)).catch(() => setEnabled(null))
@@ -50,7 +54,7 @@ export default function RoomForm() {
     e.preventDefault()
     if (!isEdit && !files.length) return toast.error('Vui lòng chọn ít nhất 1 ảnh.')
     const fd = new FormData()
-    Object.entries(form).forEach(([k, v]) => k === 'amenity_ids' ? v.forEach((x) => fd.append(k, x)) : fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : v))
+    Object.entries(form).forEach(([k, v]) => multiCats && ['price_per_night', 'tax_rate', 'extra_fee'].includes(k) ? null : k === 'amenity_ids' ? v.forEach((x) => fd.append(k, x)) : fd.append(k, typeof v === 'boolean' ? (v ? 'true' : 'false') : v))
     files.forEach((f) => fd.append('images', f))
     setSaving(true)
     try {
@@ -95,7 +99,16 @@ export default function RoomForm() {
           <p className="mt-1 text-xs text-stone-500">Mở Google Maps → tìm chỗ ở → Chia sẻ → Sao chép liên kết rồi dán vào đây. Bỏ trống thì hệ thống tự tìm theo địa chỉ và thành phố.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
-          <div className="lg:col-span-2"><label className="label">{isEdit ? 'Giá từ / đêm (tự tính theo loại phòng)' : 'Giá / đêm (VND) *'}</label><input className="input" type="number" min="1" required readOnly={isEdit} value={form.price_per_night} onChange={set('price_per_night')} /></div>
+          {multiCats ? (
+            <div className="lg:col-span-6 rounded-xl bg-stone-50 p-3 text-sm text-stone-600">
+              Giá từ <b className="text-stone-900">{Number(form.price_per_night).toLocaleString('vi-VN')} ₫</b>/đêm (giá thấp nhất trong {room.categories.length} loại phòng).
+              Mỗi loại phòng có giá, thuế và phí riêng – <button type="button" className="font-semibold text-brand-600 underline" onClick={() => document.getElementById('room-categories')?.scrollIntoView({ behavior: 'smooth' })}>sửa ở mục Loại phòng bên dưới</button>.
+            </div>
+          ) : <>
+            <div className="lg:col-span-2"><label className="label">Giá / đêm (VND) *</label><input className="input" type="number" min="1" required value={form.price_per_night} onChange={set('price_per_night')} data-testid="room-price" /></div>
+            <div><label className="label">Thuế (%)</label><input className="input" type="number" min="0" max="100" step="0.1" value={form.tax_rate} onChange={set('tax_rate')} data-testid="room-tax" /></div>
+            <div><label className="label">Phí / đêm (VND)</label><input className="input" type="number" min="0" step="1000" value={form.extra_fee} onChange={set('extra_fee')} data-testid="room-fee" /></div>
+          </>}
           <div className="lg:col-span-2"><label className="label">Phí dọn dẹp (VND)</label><input className="input" type="number" min="0" value={form.cleaning_fee} onChange={set('cleaning_fee')} /></div>
           <div><label className="label">Khách tối đa</label><input className="input" type="number" min="1" value={form.max_guests} onChange={set('max_guests')} /></div>
           <div><label className="label">Phòng ngủ</label><input className="input" type="number" min="0" value={form.bedrooms} onChange={set('bedrooms')} /></div>
@@ -126,8 +139,8 @@ export default function RoomForm() {
       </div>
 
       {isEdit
-        ? <RoomCategories roomId={Number(id)} onChange={loadRoom} />
-        : <p className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-900">Sau khi đăng, hệ thống tạo sẵn một loại phòng theo giá và sức chứa ở trên. Bạn có thể vào “Chỉnh sửa” để thêm các loại phòng khác (đơn, đôi, gia đình...) và danh sách số phòng cụ thể.</p>}
+        ? <><RoomCategories roomId={Number(id)} onChange={loadRoom} /><PriceRules roomId={Number(id)} categories={room?.categories || []} /></>
+        : <p className="rounded-2xl bg-blue-50 p-4 text-sm text-blue-900">Sau khi đăng, hệ thống tạo sẵn một loại phòng theo giá, thuế, phí và sức chứa ở trên. Bạn có thể vào “Chỉnh sửa” để thêm các loại phòng khác (đơn, đôi, gia đình...), mỗi loại có giá, thuế, phí, tiện nghi, hướng nhìn, mô tả riêng và danh sách số phòng cụ thể.</p>}
 
       <div className="card p-6">
         <h2 className="mb-4 font-semibold">Tiện ích</h2>

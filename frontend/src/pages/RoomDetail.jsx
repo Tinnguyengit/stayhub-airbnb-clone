@@ -10,6 +10,7 @@ import BookingWidget from '../components/BookingWidget'
 import AmenityIcon from '../components/AmenityIcon'
 import ReviewList from '../components/ReviewList'
 import MapLink from '../components/MapLink'
+import CategoryDetail, { CategoryHighlights } from '../components/CategoryDetail'
 import { EmptyState, PageLoader, Rating } from '../components/ui'
 import { PAYMENT_METHODS, formatDate, formatVND, kindLabel, roomTypeLabel } from '../utils/format'
 import { tr } from '../i18n'
@@ -21,6 +22,7 @@ export default function RoomDetail() {
   const [reviews, setReviews] = useState(null)
   const [error, setError] = useState(false)
   const [categoryId, setCategoryId] = useState(null)
+  const [detail, setDetail] = useState(null)       // loại phòng đang xem chi tiết
   const [sheet, setSheet] = useState(false)      // bảng đặt phòng trượt lên trên điện thoại
   const [summary, setSummary] = useState(null)
   const [pulse, setPulse] = useState(0)
@@ -99,9 +101,12 @@ export default function RoomDetail() {
               {room.categories.map((c) => {
                 const active = (categoryId ?? room.categories[0]?.id) === c.id
                 return (
-                  <button type="button" key={c.id} onClick={() => { setCategoryId(c.id); setPulse((n) => n + 1) }}
-                    className={`flex w-full flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${active ? 'border-stone-900 bg-white shadow-sm ring-1 ring-stone-900' : 'border-stone-200 bg-white hover:border-stone-400'}`}>
-                    <div>
+                  <div role="button" tabIndex={0} key={c.id} onClick={() => { setCategoryId(c.id); setDetail(c) }}
+                    onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setCategoryId(c.id); setDetail(c) } }}
+                    data-testid="category-card"
+                    className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 rounded-2xl border p-4 text-left transition ${active ? 'border-stone-900 bg-white shadow-sm ring-1 ring-stone-900' : 'border-stone-200 bg-white hover:border-stone-400'}`}>
+                    {c.images?.[0] && <img src={c.images[0].image} alt="" className="h-20 w-24 shrink-0 rounded-xl object-cover sm:h-24 sm:w-32" />}
+                    <div className="min-w-0 flex-1">
                       <p className="font-semibold text-stone-900">{c.name} <span className="ml-1 rounded-full bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-600">{kindLabel(c.kind, c.kind_display)}</span></p>
                       <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-stone-500">
                         <span className="flex items-center gap-1"><Users className="h-4 w-4" />{tr('Tối đa', 'Maximum')} {c.max_guests} {tr('khách', 'guests')}</span>
@@ -109,12 +114,16 @@ export default function RoomDetail() {
                         {c.area && <span className="flex items-center gap-1"><Ruler className="h-4 w-4" />{c.area} m²</span>}
                         <span className="flex items-center gap-1"><DoorOpen className="h-4 w-4" />{c.unit_count} {tr('phòng', 'rooms')}</span>
                       </p>
+                      {(c.view || c.room_amenities?.length > 0 || c.bathroom_items?.length > 0) && <div className="mt-2"><CategoryHighlights c={{ ...c, area: null }} max={3} /></div>}
+                      <button type="button" className="mt-2 text-sm font-semibold text-stone-900 underline underline-offset-2 hover:text-brand-600" data-testid="category-detail-btn"
+                        onClick={(e) => { e.stopPropagation(); setDetail(c) }}>{tr('Xem chi tiết phòng', 'Room details')}</button>
                     </div>
                     <div className="text-right">
                       <p className="text-lg font-bold">{formatVND(c.price_per_night)}<span className="text-sm font-normal text-stone-500"> {tr('/ đêm', '/ night')}</span></p>
+                      {(Number(c.tax_rate) > 0 || Number(c.extra_fee) > 0) && <p className="text-xs text-stone-500">{tr('+ thuế & phí', '+ taxes & fees')}</p>}
                       {active && <p className="flex items-center justify-end gap-1 text-xs font-semibold text-brand-600"><Check className="h-3.5 w-3.5" />{tr('Đang chọn', 'Selected')}</p>}
                     </div>
-                  </button>
+                  </div>
                 )
               })}
             </div>
@@ -183,6 +192,8 @@ export default function RoomDetail() {
       <div className="h-24 lg:hidden" />
       {!sheet && <MobileBookBar room={room} cat={room.categories.find((c) => c.id === (categoryId ?? room.categories[0]?.id))}
         summary={summary} pulse={pulse} onOpen={() => setSheet(true)} />}
+      <CategoryDetail c={detail} onClose={() => setDetail(null)} fallbackImages={room.images.map((x) => x.image)} rules={room.price_rules}
+        onPick={(c) => { setCategoryId(c.id); setPulse((n) => n + 1) }} />
     </div>
   )
 }

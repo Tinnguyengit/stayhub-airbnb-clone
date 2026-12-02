@@ -159,25 +159,80 @@ class PriceQuote:
     cleaning_fee: Decimal
     service_fee: Decimal
     total: Decimal
+    extra_fee: Decimal = Decimal("0")       # phí loại phòng × số đêm × số phòng
+    tax: Decimal = Decimal("0")             # thuế % của loại phòng tính trên tiền phòng
+    tax_rate: Decimal = Decimal("0")
+    fee_per_night: Decimal = Decimal("0")
 
     def as_dict(self):
-        return {k: (int(v) if isinstance(v, Decimal) else v)
-                for k, v in self.__dict__.items()}
+        num = lambda v: (int(v) if v == v.to_integral_value() else float(v))
+        return {k: (num(v) if isinstance(v, Decimal) else v) for k, v in self.__dict__.items()}
 
 
 class PricingService:
+    WEEKEND = (4, 5)          # đêm thứ Sáu, thứ Bảy (ngày nhận phòng của đêm đó)
+
     @staticmethod
-    def quote(room, check_in, check_out, category=None, rooms=1) -> PriceQuote:
-        """Tiền phòng = giá loại phòng × số đêm × số phòng; phí dọn dẹp tính theo từng phòng."""
+    def occupancy_price(category, guests_per_room):
+        """Giá chuẩn / đêm cho n khách / phòng: dùng giá chủ nhà đặt cho đúng n khách, không có thì giá chuẩn."""
+        base = Decimal(str(category.price_per_night))
+        prices = category.occupancy_prices or {}
+        if guests_per_room:
+            v = prices.get(str(int(guests_per_room)))
+            if v not in (None, "", 0, "0"):
+                return Decimal(str(v))
+        return base
+
+    @classmethod
+    def nightly(cls, room, category, check_in, check_out, guests_per_room=None):
+        """Giá từng đêm: giá theo số khách -> điều chỉnh mùa / lễ (ưu tiên luật của loại phòng) hoặc cuối tuần."""
+        base = cls.occupancy_price(category, guests_per_room) if category else Decimal(str(room.price_per_night))
+        rules = []
+        if category is not None:
+            rules = list(room.price_rules.filter(start_date__lte=check_out, end_date__gte=check_in)
+                         .filter(Q(category__isnull=True) | Q(category=category)))
+            rules.sort(key=lambda r: (r.category_id is None, -abs(r.adjust_percent)))   # luật riêng trước
+        weekend = Decimal(str(category.weekend_rate)) if category else Decimal("0")
+        out, d = [], check_in
+        while d < check_out:
+            rule = next((r for r in rules if r.start_date <= d <= r.end_date), None)
+            if rule:
+                pct, label = Decimal(str(rule.adjust_percent)), rule.name
+            elif weekend and d.weekday() in cls.WEEKEND:
+                pct, label = weekend, "Cuối tuần"
+            else:
+                pct, label = Decimal("0"), ""
+            price = (base * (100 + pct) / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+            out.append({"date": d.isoformat(), "price": int(price), "label": label, "percent": float(pct)})
+            d += timedelta(days=1)
+        return base, out
+
+    @classmethod
+    def quote(cls, room, check_in, check_out, category=None, rooms=1, guests=None) -> PriceQuote:
+        """Tiền phòng = tổng giá từng đêm (theo số khách / phòng, cuối tuần, mùa – lễ) × số phòng;
+        phí dọn dẹp tính theo từng phòng; phí loại phòng = phí/đêm × số đêm × số phòng;
+        thuế = % của loại phòng × tiền phòng; phí dịch vụ nền tảng = SERVICE_FEE_RATE × tiền phòng."""
         rooms = max(int(rooms or 1), 1)
         nights = (check_out - check_in).days
-        price = Decimal(str(category.price_per_night if category else room.price_per_night))
+        if category is None:
+            category = room.categories.filter(is_active=True).order_by("price_per_night").first()
+        per_room = -(-int(guests) // rooms) if guests else None          # làm tròn lên
+        base, nightly = cls.nightly(room, category, check_in, check_out, per_room)
+        room_total = sum(Decimal(n["price"]) for n in nightly)
+        subtotal = room_total * rooms
+        price = (room_total / nights).quantize(Decimal("1"), rounding=ROUND_HALF_UP) if nights else base
         cleaning = Decimal(str(room.cleaning_fee)) * rooms
-        subtotal = price * nights * rooms
         rate = Decimal(str(settings.SERVICE_FEE_RATE))
         service_fee = (subtotal * rate).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
-        total = subtotal + cleaning + service_fee
-        return PriceQuote(nights, price, subtotal, cleaning, service_fee, total)
+        fee_night = Decimal(str(category.extra_fee)) if category else Decimal("0")
+        tax_rate = Decimal(str(category.tax_rate)) if category else Decimal("0")
+        extra = fee_night * nights * rooms
+        tax = (subtotal * tax_rate / 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
+        total = subtotal + cleaning + service_fee + extra + tax
+        q = PriceQuote(nights, price, subtotal, cleaning, service_fee, total, extra, tax, tax_rate, fee_night)
+        q.base_price = base
+        q.nightly = nightly
+        return q
 
     @staticmethod
     def sync_room_price(room):

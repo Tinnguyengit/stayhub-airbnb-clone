@@ -15,8 +15,8 @@ from apps.common.management.commands.seed_catalog import CITY_SLUGS
 from apps.common.permissions import IsAdminRole, IsHost
 
 from .filters import RoomFilter
-from .models import Amenity, BlockedDate, Room, RoomCategory, RoomImage, RoomUnit
-from .serializers import (AmenitySerializer, BlockedDateSerializer, HostRoomCategorySerializer,
+from .models import Amenity, BlockedDate, CategoryImage, PriceRule, Room, RoomCategory, RoomImage, RoomUnit
+from .serializers import (AmenitySerializer, BlockedDateSerializer, HostRoomCategorySerializer, PriceRuleSerializer,
                           RoomDetailSerializer, RoomImageSerializer,
                           RoomListSerializer, RoomWriteSerializer)
 from .services import AvailabilityService, PricingService
@@ -56,7 +56,7 @@ class RoomViewSet(viewsets.ReadOnlyModelViewSet):
     def get_queryset(self):
         qs = Room.objects.filter(status=Room.Status.APPROVED) \
             .select_related("host", "host__payout") \
-            .prefetch_related("images", "amenities", "categories__units")
+            .prefetch_related("images", "amenities", "categories__units", "categories__images")
         return annotate_rating(qs)
 
     def get_serializer_class(self):
@@ -126,7 +126,11 @@ class RoomViewSet(viewsets.ReadOnlyModelViewSet):
             n_rooms = max(1, min(int(request.query_params.get("rooms") or 1), 10))
         except ValueError:
             n_rooms = 1
-        data = PricingService.quote(room, ci, co, cat, n_rooms).as_dict()
+        try:
+            guests = max(1, int(request.query_params.get("guests") or 0)) if request.query_params.get("guests") else None
+        except ValueError:
+            guests = None
+        data = PricingService.quote(room, ci, co, cat, n_rooms, guests).as_dict()
         data["available"] = (AvailabilityService.category_available(cat, ci, co) if cat
                              else AvailabilityService.is_available(room, ci, co))
         if cat:
@@ -143,11 +147,19 @@ class RoomViewSet(viewsets.ReadOnlyModelViewSet):
         room = self.get_object()
         ci, co = self._dates(request)
         Booking.expire_unpaid()
+        try:
+            n_rooms = max(1, min(int(request.query_params.get("rooms") or 1), 10))
+            guests = int(request.query_params.get("guests") or 0) or None
+        except ValueError:
+            n_rooms, guests = 1, None
         out = []
         for c in room.categories.filter(is_active=True):
-            q = PricingService.quote(room, ci, co, c).as_dict()
+            q = PricingService.quote(room, ci, co, c, n_rooms, guests).as_dict()
             out.append({"category_id": c.id, "name": c.name, "max_guests": c.max_guests,
-                        "price_per_night": int(c.price_per_night), "total": q["total"],
+                        "price_per_night": int(c.price_per_night), "avg_price": q["price_per_night"],
+                        "base_price": q["base_price"], "nightly": q["nightly"], "subtotal": q["subtotal"],
+                        "tax": q["tax"], "extra_fee": q["extra_fee"], "cleaning_fee": q["cleaning_fee"],
+                        "service_fee": q["service_fee"], "total": q["total"],
                         "nights": q["nights"], "free_units": AvailabilityService.free_count(c, ci, co),
                         "unit_count": AvailabilityService.unit_count(c)})
         return Response(out)
@@ -162,7 +174,7 @@ class HostRoomViewSet(viewsets.ModelViewSet):
     search_fields = ["title", "city"]
 
     def get_queryset(self):
-        qs = Room.objects.prefetch_related("images", "amenities", "categories__units") \
+        qs = Room.objects.prefetch_related("images", "amenities", "categories__units", "categories__images") \
             .select_related("host", "host__payout")
         if getattr(self, "swagger_fake_view", False):
             return qs.none()
@@ -187,23 +199,37 @@ class HostRoomViewSet(viewsets.ModelViewSet):
     @transaction.atomic
     def perform_create(self, serializer):
         images = serializer.validated_data.pop("images", [])
+        tax = serializer.validated_data.pop("tax_rate", 0) or 0
+        fee = serializer.validated_data.pop("extra_fee", 0) or 0
         room = serializer.save(host=self.request.user, status=Room.Status.PENDING)
         self._save_images(room, images)
         # Loại phòng mặc định: nguyên căn, 1 phòng – chủ nhà bổ sung loại phòng khác sau
         cat = RoomCategory.objects.create(
             room=room, name="Nguyên căn" if room.room_type == Room.RoomType.ENTIRE else "Phòng tiêu chuẩn",
             kind=RoomCategory.Kind.ENTIRE if room.room_type == Room.RoomType.ENTIRE else RoomCategory.Kind.DOUBLE,
-            price_per_night=room.price_per_night, max_guests=room.max_guests)
+            price_per_night=room.price_per_night, max_guests=room.max_guests, tax_rate=tax, extra_fee=fee)
         RoomUnit.objects.create(category=cat, code="P01")
 
     @transaction.atomic
     def perform_update(self, serializer):
         images = serializer.validated_data.pop("images", [])
+        tax = serializer.validated_data.pop("tax_rate", None)
+        fee = serializer.validated_data.pop("extra_fee", None)
         room = serializer.instance
         extra = {}
         if room.status == Room.Status.REJECTED:   # sửa xong gửi duyệt lại
             extra = {"status": Room.Status.PENDING, "reject_reason": ""}
         room = serializer.save(**extra)
+        # Căn hộ chỉ có MỘT loại phòng: giá / thuế / phí sửa ở form căn hộ áp thẳng vào loại phòng đó.
+        # Nhiều loại phòng: giá, thuế, phí sửa riêng ở từng loại phòng (giá căn hộ = giá thấp nhất).
+        cats = list(room.categories.filter(is_active=True))
+        if len(cats) == 1:
+            cat, changed = cats[0], []
+            if "price_per_night" in serializer.validated_data and cat.price_per_night != room.price_per_night:
+                cat.price_per_night = room.price_per_night; changed.append("price_per_night")
+            if tax is not None: cat.tax_rate = tax; changed.append("tax_rate")
+            if fee is not None: cat.extra_fee = fee; changed.append("extra_fee")
+            if changed: cat.save(update_fields=changed)
         PricingService.sync_room_price(room)
         if images:
             self._save_images(room, images)
@@ -306,10 +332,40 @@ class HostCategoryViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):
             return RoomCategory.objects.none()
-        qs = RoomCategory.objects.select_related("room").prefetch_related("units")
+        qs = RoomCategory.objects.select_related("room").prefetch_related("units", "images")
         if not self.request.user.is_admin_role:
             qs = qs.filter(room__host=self.request.user)
         return qs
+
+    MAX_CATEGORY_IMAGES = 12
+
+    @extend_schema(request={"multipart/form-data": {"type": "object", "properties": {
+        "images": {"type": "array", "items": {"type": "string", "format": "binary"}}}}})
+    @action(detail=True, methods=["post"], url_path="images")
+    def upload_images(self, request, pk=None):
+        """Tải ảnh riêng cho loại phòng (field 'images', nhiều ảnh)."""
+        cat = self.get_object()
+        files = request.FILES.getlist("images")
+        if not files:
+            raise DomainError("Chưa chọn ảnh nào.")
+        current = cat.images.count()
+        if current + len(files) > self.MAX_CATEGORY_IMAGES:
+            raise DomainError(f"Mỗi loại phòng tối đa {self.MAX_CATEGORY_IMAGES} ảnh.")
+        RoomWriteSerializer(context={"request": request}, partial=True).validate_images(files)
+        for i, f in enumerate(files):
+            CategoryImage.objects.create(category=cat, image=f, order=current + i)
+        cat = self.get_queryset().get(pk=cat.pk)
+        return Response(self.get_serializer(cat).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["delete"], url_path=r"images/(?P<image_id>\d+)")
+    def delete_image(self, request, pk=None, image_id=None):
+        cat = self.get_object()
+        img = cat.images.filter(pk=image_id).first()
+        if not img:
+            raise DomainError("Không tìm thấy ảnh.", "not_found", 404)
+        img.image.delete(save=False)
+        img.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
     @staticmethod
     def _sync_units(category, codes):
@@ -381,3 +437,20 @@ class AdminRoomViewSet(viewsets.ReadOnlyModelViewSet):
         room.reject_reason = request.data.get("reason", "")[:255]
         room.save(update_fields=["status", "reject_reason"])
         return Response({"status": room.status})
+
+
+class HostPriceRuleViewSet(viewsets.ModelViewSet):
+    """/api/host/price-rules/?room=<id> – Chủ nhà đặt giá theo mùa / ngày lễ – tết (tăng / giảm %)."""
+
+    serializer_class = PriceRuleSerializer
+    permission_classes = [IsHost]
+    filterset_fields = ["room"]
+    pagination_class = None
+
+    def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return PriceRule.objects.none()
+        qs = PriceRule.objects.select_related("category")
+        if not self.request.user.is_admin_role:
+            qs = qs.filter(room__host=self.request.user)
+        return qs

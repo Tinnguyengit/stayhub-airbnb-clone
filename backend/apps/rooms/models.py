@@ -1,7 +1,7 @@
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db import models
 
 from apps.common.models import TimeStampedModel
@@ -145,6 +145,22 @@ class RoomCategory(models.Model):
     max_guests = models.PositiveSmallIntegerField("Sức chứa", default=2)
     beds = models.CharField("Giường", max_length=100, blank=True)
     area = models.PositiveSmallIntegerField("Diện tích (m²)", null=True, blank=True)
+    # Thuế và phí riêng của từng loại phòng do chủ nhà nhập
+    tax_rate = models.DecimalField("Thuế (%)", max_digits=5, decimal_places=2, default=0,
+                                   validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("100"))])
+    extra_fee = models.DecimalField("Phí / đêm / phòng", max_digits=12, decimal_places=0, default=0,
+                                    validators=[MinValueValidator(Decimal("0"))])
+    # Giá theo ngày / theo số khách
+    weekend_rate = models.DecimalField("Tăng giá cuối tuần (%)", max_digits=5, decimal_places=2, default=0,
+                                       validators=[MinValueValidator(Decimal("0")), MaxValueValidator(Decimal("500"))])
+    # {"1": 450000, "2": 600000}: giá / đêm khi mỗi phòng có đúng n khách (bỏ trống = giá chuẩn)
+    occupancy_prices = models.JSONField("Giá theo số khách", default=dict, blank=True)
+    # Thông tin chi tiết hiển thị cho khách (giống Booking.com)
+    description = models.TextField("Mô tả loại phòng", blank=True)
+    view = models.CharField("Hướng tầm nhìn", max_length=100, blank=True)
+    bathroom_items = models.JSONField("Trong phòng tắm riêng", default=list, blank=True)
+    room_amenities = models.JSONField("Tiện nghi trong phòng", default=list, blank=True)
+    smoking_allowed = models.BooleanField("Cho phép hút thuốc", default=False)
     is_active = models.BooleanField(default=True)
 
     class Meta:
@@ -175,6 +191,21 @@ class RoomUnit(models.Model):
         return f"{self.code} ({self.category.name})"
 
 
+class CategoryImage(models.Model):
+    """Ảnh riêng của một loại phòng (mỗi loại phòng có view / tiện nghi khác nhau)."""
+
+    category = models.ForeignKey(RoomCategory, on_delete=models.CASCADE, related_name="images",
+                                 verbose_name="Loại phòng")
+    image = models.ImageField(upload_to="categories/%Y/%m/")
+    order = models.PositiveSmallIntegerField(default=0)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Ảnh loại phòng"
+        verbose_name_plural = "Ảnh loại phòng"
+        ordering = ["order", "id"]
+
+
 class RoomImage(models.Model):
     """Một phòng có nhiều hình ảnh (quan hệ 1-n)."""
 
@@ -192,6 +223,28 @@ class RoomImage(models.Model):
 
     def __str__(self):
         return f"Ảnh #{self.pk} – {self.room}"
+
+
+class PriceRule(models.Model):
+    """Giá theo mùa / ngày lễ – tết: tăng (hoặc giảm) % giá trong khoảng ngày [start_date, end_date].
+    category = None -> áp cho mọi loại phòng của căn hộ."""
+
+    room = models.ForeignKey(Room, on_delete=models.CASCADE, related_name="price_rules")
+    category = models.ForeignKey(RoomCategory, on_delete=models.CASCADE, null=True, blank=True,
+                                 related_name="price_rules", verbose_name="Loại phòng")
+    name = models.CharField("Tên dịp", max_length=100)
+    start_date = models.DateField()
+    end_date = models.DateField()
+    adjust_percent = models.DecimalField("Điều chỉnh (%)", max_digits=6, decimal_places=2,
+                                         validators=[MinValueValidator(Decimal("-90")), MaxValueValidator(Decimal("500"))])
+
+    class Meta:
+        verbose_name = "Giá theo mùa / ngày lễ"
+        verbose_name_plural = "Giá theo mùa / ngày lễ"
+        ordering = ["start_date"]
+
+    def __str__(self):
+        return f"{self.name} {self.start_date}→{self.end_date} {self.adjust_percent:+}%"
 
 
 class BlockedDate(models.Model):
