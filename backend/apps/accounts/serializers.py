@@ -132,11 +132,13 @@ class AdminUserSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ["id", "email", "full_name", "phone", "role", "is_active",
-                  "date_joined", "last_login"]
-        read_only_fields = ["id", "email", "date_joined", "last_login"]
+                  "date_joined", "last_login", "deleted_at"]
+        read_only_fields = ["id", "email", "date_joined", "last_login", "deleted_at"]
 
     def validate(self, attrs):
         u = self.instance
+        if u and u.deleted_at:
+            raise serializers.ValidationError({"detail": "Tài khoản này đã bị chủ tài khoản xóa, không thể thay đổi."})
         role = attrs.get("role", u.role if u else None)
         if u and role != u.role:
             if email_taken(u.email, role, u.pk):

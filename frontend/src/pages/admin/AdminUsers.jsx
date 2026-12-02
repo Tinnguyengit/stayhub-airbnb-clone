@@ -35,16 +35,18 @@ export default function AdminUsers() {
                   <td className="p-3"><p className="font-medium">{u.full_name}</p><p className="text-xs text-stone-500">{u.email}</p></td>
                   <td className="p-3">{u.phone || '—'}</td>
                   <td className="p-3">
-                    <select className="rounded-md border border-stone-200 px-2 py-1 text-xs" value={u.role} onChange={(e) => update(u, { role: e.target.value }, 'Đã đổi vai trò.')}>
+                    <select className="rounded-md border border-stone-200 px-2 py-1 text-xs disabled:opacity-50" disabled={!!u.deleted_at} value={u.role} onChange={(e) => update(u, { role: e.target.value }, 'Đã đổi vai trò.')}>
                       {Object.entries(ROLES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                     </select>
                   </td>
                   <td className="p-3">{formatDate(u.date_joined)}</td>
-                  <td className="p-3">{u.is_active ? <span className="text-emerald-700">Hoạt động</span> : <span className="text-red-600">Đã khóa</span>}</td>
+                  <td className="p-3">{u.deleted_at ? <span className="text-stone-500" title={`Chủ tài khoản đã tự xóa lúc ${formatDate(u.deleted_at)}`}>Đã xóa bởi chủ TK</span>
+                    : u.is_active ? <span className="text-emerald-700">Hoạt động</span> : <span className="text-red-600">Đã khóa</span>}</td>
                   <td className="p-3 text-right">
-                    <button className="btn-ghost px-2" onClick={() => update(u, { is_active: !u.is_active }, u.is_active ? 'Đã khóa tài khoản.' : 'Đã mở khóa.')}>
-                      {u.is_active ? <><Lock className="h-4 w-4" />Khóa</> : <><Unlock className="h-4 w-4" />Mở khóa</>}
-                    </button>
+                    {u.deleted_at ? <span className="text-xs text-stone-400">—</span> : (
+                      <button className="btn-ghost px-2" onClick={() => update(u, { is_active: !u.is_active }, u.is_active ? 'Đã khóa tài khoản.' : 'Đã mở khóa.')}>
+                        {u.is_active ? <><Lock className="h-4 w-4" />Khóa</> : <><Unlock className="h-4 w-4" />Mở khóa</>}
+                      </button>)}
                   </td>
                 </tr>
               ))}

@@ -10,6 +10,7 @@ export const authApi = {
   me: () => d(api.get('/auth/me/')),
   updateMe: (payload) => d(api.patch('/auth/me/', payload)),
   changePassword: (payload) => d(api.post('/auth/change-password/', payload)),
+  deleteAccount: (password) => d(api.post('/auth/delete-account/', { password })),
   resetRequest: (email, role) => d(api.post('/auth/password-reset/', { email, ...(role ? { role } : {}) })),
   resetConfirm: (payload) => d(api.post('/auth/password-reset/confirm/', payload)),
 }

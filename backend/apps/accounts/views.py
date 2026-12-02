@@ -80,9 +80,23 @@ class ChangePasswordView(APIView):
         return Response({"detail": "Đổi mật khẩu thành công."})
 
 
+class DeleteAccountView(APIView):
+    """POST /api/auth/delete-account/ – Chủ tài khoản tự xóa tài khoản (phải nhập mật khẩu)."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    @extend_schema(request=inline_serializer("DeleteAccount", {"password": serializers.CharField()}),
+                   responses=OpenApiTypes.OBJECT)
+    def post(self, request):
+        from .account_deletion import delete_account
+        result = delete_account(request.user, request.data.get("password", ""))
+        return Response({"result": result, "detail": "Tài khoản của bạn đã được xóa."})
+
+
 class AdminUserViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
                        mixins.UpdateModelMixin, viewsets.GenericViewSet):
-    """/api/admin/users/ – Quản trị viên xem, khóa/mở khóa, đổi vai trò người dùng."""
+    """/api/admin/users/ – Quản trị viên xem, khóa/mở khóa, đổi vai trò người dùng.
+    Không có thao tác xóa: chỉ chủ tài khoản mới tự xóa được tài khoản của mình."""
 
     queryset = User.objects.all().order_by("-date_joined")
     serializer_class = AdminUserSerializer

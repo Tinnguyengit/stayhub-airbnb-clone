@@ -53,6 +53,8 @@ class User(AbstractUser):
     avatar = models.ImageField(upload_to="avatars/", blank=True, null=True)
     bio = models.TextField("Giới thiệu", blank=True)
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.GUEST)
+    # Chủ tài khoản tự xóa (xem account_deletion.py). Quản trị viên chỉ khóa/mở khóa, không xóa.
+    deleted_at = models.DateTimeField("Đã xóa lúc", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]

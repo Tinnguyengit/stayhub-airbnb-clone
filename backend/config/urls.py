@@ -6,7 +6,7 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
-from apps.accounts.views import (AdminUserViewSet, ChangePasswordView, LoginView,
+from apps.accounts.views import (AdminUserViewSet, ChangePasswordView, DeleteAccountView, LoginView,
                                  AccountAvailabilityView, LogoutView, MeView, PasswordResetConfirmView,
                                  PasswordResetRequestView, RegisterView)
 from apps.assistant.views import AssistantChatView
@@ -37,6 +37,7 @@ auth_urls = [
     path("logout/", LogoutView.as_view(), name="logout"),
     path("me/", MeView.as_view(), name="me"),
     path("change-password/", ChangePasswordView.as_view(), name="change-password"),
+    path("delete-account/", DeleteAccountView.as_view(), name="delete-account"),
     path("password-reset/", PasswordResetRequestView.as_view(), name="password-reset"),
     path("check-availability/", AccountAvailabilityView.as_view(), name="check-availability"),
     path("password-reset/confirm/", PasswordResetConfirmView.as_view(), name="password-reset-confirm"),
