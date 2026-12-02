@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { parseISO } from 'date-fns'
 import DateRangePopover from './DateRangePopover'
@@ -30,6 +30,19 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   const [loading, setLoading] = useState(false)
   const [showGuests, setShowGuests] = useState(false)
   const guestRef = useRef(null)
+  // Khung đặt phòng dính (sticky) cao hơn màn hình laptop: cho nó cuộn theo trang đến khi thấy đáy
+  // (nút đặt phòng) rồi mới dính lại – top = min(6rem, chiều cao cửa sổ − chiều cao khung − 16px)
+  const boxRef = useRef(null)
+  const [stickTop, setStickTop] = useState(96)
+  useLayoutEffect(() => {
+    const el = boxRef.current
+    if (!el) return
+    const fit = () => setStickTop(Math.min(96, window.innerHeight - el.offsetHeight - 16))
+    fit()
+    const ro = new ResizeObserver(fit); ro.observe(el)
+    window.addEventListener('resize', fit)
+    return () => { ro.disconnect(); window.removeEventListener('resize', fit) }
+  }, [])
 
   useEffect(() => { roomApi.unavailable(room.id).then(setUnavailable) }, [room.id])
   useEffect(() => {
@@ -103,7 +116,7 @@ export default function BookingWidget({ room, initial, categoryId, onCategory, o
   useEffect(() => { onSummary?.({ range, nights, grand, catName: cat?.name, rooms }) }, [range, nights, grand, cat?.name, rooms]) // eslint-disable-line
   const canBook = cat && nights > 0 && catAvail?.free_units >= rooms && !tooMany && total >= rooms && method
   return (
-    <div className={className}>
+    <div ref={boxRef} className={className} style={{ top: stickTop }}>
       <p><span className="text-2xl font-extrabold">{formatVND(cat?.price_per_night ?? room.price_per_night)}</span> <span className="text-stone-500">{tr('/ đêm', '/ night')}</span></p>
 
       <div className="mt-4 rounded-2xl border border-stone-300">
