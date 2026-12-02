@@ -10,7 +10,7 @@ git config user.name >nul 2>&1 || git config user.name "Tinnguyengit"
 git config user.email >nul 2>&1 || git config user.email "Tinnguyengit@users.noreply.github.com"
 echo ===== [2/4] Commit ma nguon =====
 git add -A >> "%LOG%" 2>&1
-git commit -m "StayHub HTTT21 - Nhom 17" >> "%LOG%" 2>&1
+git commit -m "StayHub HTTT21 - Nhom 15" >> "%LOG%" 2>&1
 git branch -M main >> "%LOG%" 2>&1
 echo ===== [3/4] Ket noi repo GitHub =====
 git remote remove origin >nul 2>&1

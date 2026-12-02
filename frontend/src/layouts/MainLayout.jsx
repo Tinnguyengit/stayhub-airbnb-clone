@@ -36,7 +36,7 @@ export default function MainLayout() {
         </div>
         <div className="border-t border-white/10">
           <div className="container-page flex flex-col justify-between gap-2 py-5 text-xs sm:flex-row">
-            <span>{tr('© 2026 StayHub · Tiểu luận HTTT21 – Nhóm 17 · Khoa CNTT, Robot và Trí tuệ nhân tạo', '© 2026 StayHub · HTTT21 coursework – Group 17 · Faculty of IT, Robotics and AI')}</span>
+            <span>{tr('© 2026 StayHub · Tiểu luận HTTT21 – Nhóm 15 · Khoa CNTT, Robot và Trí tuệ nhân tạo', '© 2026 StayHub · HTTT21 coursework – Group 15 · Faculty of IT, Robotics and AI')}</span>
             <span>Django REST · JWT · ReactJS · SQL Server · VNPay</span>
           </div>
         </div>

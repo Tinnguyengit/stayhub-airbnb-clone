@@ -248,7 +248,7 @@ export default function Home() {
           </div>
         </div>
 
-        {loading ? (
+        {loading && !data ? (
           <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }, (_, i) => (
               <div key={i} className="animate-pulse"><div className="aspect-[4/3.4] rounded-2xl bg-stone-200" /><div className="mt-3 h-4 w-3/4 rounded bg-stone-200" /><div className="mt-2 h-3 w-1/2 rounded bg-stone-200" /></div>
@@ -256,10 +256,14 @@ export default function Home() {
           </div>
         ) : data?.results?.length ? (
           <>
-            <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            <div className={`grid gap-x-6 gap-y-10 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 ${loading ? 'pointer-events-none opacity-50' : ''}`}>
               {data.results.map((r, i) => <RoomCard key={r.id} room={r} query={detailQuery} index={i} />)}
             </div>
-            <Pagination page={page} count={data.count} onChange={(p) => setParams({ ...Object.fromEntries(params), page: p })} />
+            <Pagination page={page} count={data.count} onChange={(p) => {
+              // đổi trang: giữ danh sách cũ trong lúc tải và cuộn mượt về đầu danh sách (không nhảy lên đầu trang)
+              setParams({ ...Object.fromEntries(params), page: p }, { preventScrollReset: true })
+              resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }} />
           </>
         ) : <EmptyState icon={Search} title={tr('Không tìm thấy chỗ ở phù hợp', 'No matching stays found')}>{tr('Hãy thử đổi địa điểm, ngày hoặc bỏ bớt bộ lọc.', 'Try another destination, dates or fewer filters.')}</EmptyState>}
       </section>

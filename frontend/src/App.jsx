@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Route, Routes, useLocation, useNavigationType } from 'react-router-dom'
 import { BarChart3, Building2, CalendarCheck, LayoutDashboard, MessageSquare, ShieldCheck, Users, Wallet } from 'lucide-react'
 import MainLayout from './layouts/MainLayout'
@@ -85,11 +85,15 @@ export default function App() {
   )
 }
 
-/** Chuyển trang thì cuộn lên đầu (giữ vị trí cũ khi bấm Quay lại của trình duyệt). */
+/** Sang trang khác (đổi đường dẫn) thì cuộn lên đầu; chỉ đổi tham số ?page=… / bộ lọc thì giữ nguyên
+ *  vị trí (trang tự cuộn tới danh sách nếu cần). Bấm Quay lại của trình duyệt thì giữ vị trí cũ. */
 function ScrollToTop() {
   const { pathname } = useLocation()
   const nav = useNavigationType()
+  const prev = useRef(pathname)
   useEffect(() => {
+    if (prev.current === pathname) return
+    prev.current = pathname
     if (nav !== 'POP') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
   }, [pathname, nav])
   return null
