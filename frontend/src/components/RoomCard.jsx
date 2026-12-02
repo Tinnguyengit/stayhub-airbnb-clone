@@ -12,7 +12,8 @@ export default function RoomCard({ room, query = '', index = 0 }) {
   const loved = fav.has(room.id)
   const superb = room.avg_rating >= 4.8 && room.review_count >= 3
   const track = useRef(null)
-  const paused = useRef(false)          // đang rê chuột / chạm vào ảnh
+  const paused = useRef(false)          // đang chạm vào ảnh (điện thoại)
+  const hovered = useRef(false)         // chuột đang nằm trên ảnh (máy tính)
   const idle = useRef(0)                // thời điểm người dùng tự lướt gần nhất
 
   const scrollTo = (k, smooth = true) => {
@@ -29,11 +30,21 @@ export default function RoomCard({ room, query = '', index = 0 }) {
     if (el) setI(Math.round(el.scrollLeft / el.clientWidth))
   }
 
-  // Tự động chuyển ảnh mỗi ~4 giây khi thẻ đang hiện trên màn hình (dừng khi người dùng đang thao tác)
+  // Tự động chuyển ảnh:
+  //  - Máy tính (có chuột): chỉ trượt khi người dùng rê chuột vào ảnh, mỗi ~1,8 giây.
+  //  - Điện thoại / máy tính bảng: tự trượt mỗi ~4 giây khi thẻ đang hiện trên màn hình (dừng khi đang chạm).
   useEffect(() => {
     const el = track.current
     if (!el || images.length < 2) return
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+      const t = setInterval(() => {
+        if (!hovered.current || Date.now() - idle.current < 1500 || document.hidden) return
+        const cur = Math.round(el.scrollLeft / el.clientWidth)
+        scrollTo((cur + 1) % images.length)
+      }, 1800)
+      return () => clearInterval(t)
+    }
     let visible = false
     const io = new IntersectionObserver(([en]) => { visible = en.isIntersecting && en.intersectionRatio > 0.6 }, { threshold: [0, 0.6, 1] })
     io.observe(el)
@@ -47,10 +58,11 @@ export default function RoomCard({ room, query = '', index = 0 }) {
 
   return (
     <Link to={`/rooms/${room.id}${query}`} className="group block animate-fade-up" style={{ animationDelay: `${index * 50}ms` }}>
-      <div className="relative aspect-[4/3.4] overflow-hidden rounded-2xl bg-stone-100 shadow-sm transition duration-300 group-hover:shadow-[var(--shadow-lift)]">
+      <div onPointerEnter={(e) => { if (e.pointerType === 'mouse') { hovered.current = true; idle.current = Date.now() - 1000 } }}
+        onPointerLeave={(e) => { if (e.pointerType === 'mouse') hovered.current = false }}
+        className="relative aspect-[4/3.4] overflow-hidden rounded-2xl bg-stone-100 shadow-sm transition duration-300 group-hover:shadow-[var(--shadow-lift)]">
         {images.length ? (
           <div ref={track} onScroll={onScroll}
-            onPointerEnter={() => { paused.current = true }} onPointerLeave={() => { paused.current = false }}
             onTouchStart={() => { paused.current = true; idle.current = Date.now() }} onTouchEnd={() => { paused.current = false; idle.current = Date.now() }}
             className="no-scrollbar flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain">
             {images.map((src, k) => (

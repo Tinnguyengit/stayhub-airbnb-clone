@@ -107,6 +107,8 @@ class BookingService:
             raise DomainError("Chỉ xếp phòng cho đơn đang giữ chỗ hoặc đã thanh toán.")
         if not booking.category_id:
             raise DomainError("Đơn này không gắn loại phòng.")
+        if booking.returned_units.exists():
+            raise DomainError("Khách đã trả một số phòng của đơn này, không thể đổi phòng nữa.")
         if len(set(ids)) != booking.rooms_count:
             raise DomainError(f"Đơn này đặt {booking.rooms_count} phòng – hãy chọn đúng {booking.rooms_count} phòng khác nhau.",
                               "wrong_unit_count")

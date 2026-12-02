@@ -69,7 +69,7 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
           <button onClick={onClose} className="shrink-0 rounded-full p-1.5 text-stone-500 hover:bg-stone-100" aria-label={tr('Đóng', 'Close')}>✕</button>
         </div>
         <div className="overflow-auto px-6 py-5">{children}</div>
-        {footer && <div className="flex justify-between gap-2 border-t border-stone-100 px-6 py-4 [&>*:only-child]:ml-auto">{footer}</div>}
+        {footer && <div className="flex flex-wrap justify-between gap-2 border-t border-stone-100 px-6 py-4 [&>*:only-child]:ml-auto">{footer}</div>}
       </div>
     </div>,
     document.body,

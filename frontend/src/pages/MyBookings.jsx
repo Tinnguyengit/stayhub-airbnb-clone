@@ -75,7 +75,7 @@ export default function MyBookings() {
                     <span className="flex items-center gap-1"><Users className="h-4 w-4" />{guestsText(b)}</span>
                     <span className="flex items-center gap-1"><Wallet className="h-4 w-4" />{b.payment_method_display}</span>
                     {b.unit
-                      ? <span className="flex items-center gap-1 font-medium text-emerald-700"><DoorOpen className="h-4 w-4" />{b.rooms_count > 1 ? tr('Các phòng', 'Rooms') : tr('Phòng', 'Room')} {(b.units?.length ? b.units : [b.unit]).map((u) => u.code).join(', ')}</span>
+                      ? <span className="flex items-center gap-1 font-medium text-emerald-700"><DoorOpen className="h-4 w-4" />{b.rooms_count > 1 ? tr('Các phòng', 'Rooms') : tr('Phòng', 'Room')} {(b.units?.length ? b.units : [b.unit]).map((u) => u.code + (u.returned && b.status === 'paid' ? tr(' (đã trả)', ' (checked out)') : '')).join(', ')}</span>
                       : ['confirmed', 'paid'].includes(b.status) && <span className="flex items-center gap-1 text-stone-500"><DoorOpen className="h-4 w-4" />{tr('Chủ nhà đang xếp phòng', 'Host is assigning your room')}</span>}
                   </p>
                   <p className="mt-1 text-sm">{tr('Tổng tiền:', 'Total:')} <b>{formatVND(b.total_price)}</b>

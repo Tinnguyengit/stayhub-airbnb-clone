@@ -1,7 +1,8 @@
 from datetime import date, timedelta
 
 from apps.bookings.models import Booking
-from apps.rooms.models import RoomUnit
+from apps.notifications.models import Notification
+from apps.rooms.models import RoomCategory, RoomUnit
 from .base import BaseAPITest
 
 
@@ -60,3 +61,49 @@ class MultiRoomBookingTests(BaseAPITest):
         self.assertEqual(self.client.get(f"/api/rooms/?rooms=2&check_in={d(30)}&check_out={d(31)}").data["count"], 0)
         self.assertEqual(self.client.get(f"/api/rooms/?rooms=1&check_in={d(30)}&check_out={d(31)}").data["count"], 1)
         self.assertEqual(self.client.get("/api/rooms/?rooms=4").data["count"], 0)    # chỉ có 3 phòng
+
+
+class PartialCheckOutTests(BaseAPITest):
+    """Đơn nhiều phòng: chủ nhà xác nhận khách trả từng phòng hoặc tất cả phòng."""
+
+    def setUp(self):
+        super().setUp()
+        from datetime import date as _d, timedelta as _td
+        self.u2 = RoomUnit.objects.create(category=self.cat, code="P02")
+        self.u3 = RoomUnit.objects.create(category=self.cat, code="P03")
+        today = _d.today()
+        self.b = Booking.objects.create(guest=self.guest, room=self.room, category=self.cat, unit=self.unit,
+                                        rooms_count=3, check_in=today - _td(days=1), check_out=today + _td(days=2),
+                                        num_guests=3, adults=3, nights=3, price_per_night=500000,
+                                        total_price=4500000, status=Booking.Status.PAID)
+        self.b.units.add(self.unit, self.u2, self.u3)
+        self.url = f"/api/host/bookings/{self.b.id}/check-out/"
+        self.today = today
+
+    def test_return_some_rooms_then_all(self):
+        self.login(self.host)
+        r = self.client.post(self.url, {"unit_ids": [self.u2.id]}, format="json")
+        self.assertEqual((r.status_code, r.data["status"]), (200, "paid"))       # còn 2 phòng đang ở
+        self.assertEqual([u["code"] for u in r.data["units"] if u["returned"]], ["P02"])
+        self.assertTrue(Notification.objects.filter(user=self.guest, title__contains="P02").exists())
+        # trả lại phòng đã trả -> lỗi; đổi phòng sau khi đã trả một phần -> lỗi
+        self.assertEqual(self.client.post(self.url, {"unit_ids": [self.u2.id]}, format="json").status_code, 400)
+        self.assertEqual(self.client.post(f"/api/host/bookings/{self.b.id}/assign-unit/",
+                                          {"unit_ids": [self.unit.id, self.u2.id, self.u3.id]}, format="json").status_code, 400)
+        # chọn đủ các phòng còn lại -> đơn hoàn thành, trả sớm thì rút ngày trả phòng
+        r = self.client.post(self.url, {"unit_ids": [self.unit.id, self.u3.id]}, format="json")
+        self.assertEqual(r.data["status"], "completed")
+        self.assertTrue(all(u["returned"] for u in r.data["units"]))
+        self.b.refresh_from_db()
+        self.assertEqual(self.b.check_out, self.today)
+
+    def test_return_all_at_once(self):
+        self.login(self.host)
+        r = self.client.post(self.url)
+        self.assertEqual(r.data["status"], "completed")
+        self.assertEqual(self.b.returned_units.count(), 3)
+        other = RoomUnit.objects.create(category=RoomCategory.objects.create(room=self.room, name="Khác", price_per_night=1, max_guests=1), code="X1")
+        b2 = Booking.objects.create(guest=self.guest, room=self.room, category=self.cat, unit=self.unit, rooms_count=1,
+                                    check_in=self.today, check_out=self.today + timedelta(days=1), num_guests=1, nights=1,
+                                    price_per_night=1, total_price=1, status=Booking.Status.PAID)
+        self.assertEqual(self.client.post(f"/api/host/bookings/{b2.id}/check-out/", {"unit_ids": [other.id]}, format="json").status_code, 400)

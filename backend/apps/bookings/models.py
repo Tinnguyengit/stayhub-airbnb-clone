@@ -52,6 +52,9 @@ class Booking(TimeStampedModel):
     rooms_count = models.PositiveSmallIntegerField("Số phòng", default=1)
     units = models.ManyToManyField("rooms.RoomUnit", blank=True, related_name="assigned_bookings",
                                    verbose_name="Các phòng được xếp")
+    # Đơn nhiều phòng: các phòng khách đã trả (chủ nhà xác nhận từng phòng hoặc tất cả)
+    returned_units = models.ManyToManyField("rooms.RoomUnit", blank=True, related_name="returned_bookings",
+                                            verbose_name="Các phòng khách đã trả")
     adults = models.PositiveSmallIntegerField("Người lớn", default=1)
     children = models.PositiveSmallIntegerField("Trẻ em dưới 17 tuổi", default=0)
     has_pets = models.BooleanField("Mang thú cưng", default=False)
@@ -114,13 +117,37 @@ class Booking(TimeStampedModel):
         self.status = self.Status.COMPLETED
         self.save(update_fields=["status", "updated_at"])
 
-    def check_out_guest(self, today=None):
-        """Chủ nhà xác nhận khách đã trả phòng: đơn HOÀN THÀNH, phòng trống trở lại.
-        Trả phòng sớm -> rút ngày trả phòng về hôm nay để các đêm còn lại được bán cho khách khác."""
+    def check_out_guest(self, today=None, unit_ids=None):
+        """Chủ nhà xác nhận khách đã trả phòng.
+
+        - unit_ids = None (hoặc chọn đủ mọi phòng còn lại): trả TẤT CẢ phòng -> đơn HOÀN THÀNH;
+          trả sớm thì rút ngày trả phòng về hôm nay để các đêm còn lại được bán cho khách khác.
+        - Đơn nhiều phòng, chọn một phần: ghi nhận các phòng đó đã trả (phòng trống để dọn),
+          đơn vẫn "đang ở" cho tới khi trả nốt phòng cuối cùng.
+        Trả về danh sách mã các phòng vừa được xác nhận trả.
+        """
         today = today or date.today()
         self._require(self.Status.PAID)
         if self.check_in > today:
             raise DomainError("Khách chưa đến ngày nhận phòng.")
+        assigned = {u.id: u for u in self.units.all()} or ({self.unit_id: self.unit} if self.unit_id else {})
+        returned = set(self.returned_units.values_list("id", flat=True))
+        remaining = [i for i in assigned if i not in returned]
+        if unit_ids:
+            ids = {int(x) for x in unit_ids}
+            bad = ids - set(assigned)
+            if bad:
+                raise DomainError("Phòng được chọn không thuộc đơn này.", "invalid_unit")
+            if ids & returned:
+                raise DomainError("Có phòng đã được xác nhận trả trước đó.", "already_returned")
+            picked = [i for i in remaining if i in ids]
+        else:
+            picked = remaining
+        if picked:
+            self.returned_units.add(*picked)
+        codes = [assigned[i].code for i in picked if assigned.get(i)]
+        if unit_ids and len(picked) < len(remaining):
+            return codes                      # còn phòng chưa trả -> đơn vẫn đang ở
         fields = ["status", "checked_out_at", "updated_at"]
         if self.check_out > today:
             self.check_out = max(today, self.check_in + timedelta(days=1))
@@ -128,6 +155,7 @@ class Booking(TimeStampedModel):
         self.status = self.Status.COMPLETED
         self.checked_out_at = timezone.now()
         self.save(update_fields=fields)
+        return codes
 
     def cancel(self, reason=""):
         self._require(*self.ACTIVE_STATUSES)

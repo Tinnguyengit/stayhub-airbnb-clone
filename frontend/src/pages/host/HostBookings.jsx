@@ -18,6 +18,7 @@ export default function HostBookings() {
   const [rejecting, setRejecting] = useState(null)
   const [reason, setReason] = useState('')
   const [assigning, setAssigning] = useState(null)
+  const [checkingOut, setCheckingOut] = useState(null)
 
   const load = useCallback(() => {
     const params = tab === 'assign' ? { needs_assign: 1, page } : tab === 'in_house' ? { in_house: 1, page } : { status: tab, page }
@@ -49,13 +50,14 @@ export default function HostBookings() {
                   <td className="whitespace-nowrap p-3">{formatDate(b.check_in)} → {formatDate(b.check_out)}<p className="text-xs text-stone-500">{b.nights} đêm</p></td>
                   <td className="min-w-[130px] p-3"><b className="whitespace-nowrap">{formatVND(b.total_price)}</b><p className="text-xs text-stone-500">{b.payment_method_display}</p></td>
                   <td className="p-3"><Badge status={b.status} map={BOOKING_STATUS} /></td>
-                  <td className="p-3">
+                  <td className="min-w-[140px] p-3">
                     {b.unit
-                      ? <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><DoorOpen className="h-3.5 w-3.5" />{(b.units?.length ? b.units : [b.unit]).map((u) => u.code).join(', ')}</span>
+                      ? <span className="inline-flex flex-wrap items-center gap-x-1.5 gap-y-0.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800"><DoorOpen className="h-3.5 w-3.5" />{(b.units?.length ? b.units : [b.unit]).map((u) => <span key={u.id} className={u.returned && b.status === 'paid' ? 'whitespace-nowrap text-stone-400 line-through' : 'whitespace-nowrap'} title={u.returned ? 'Khách đã trả phòng này' : undefined}>{u.code}</span>)}</span>
                       : b.category && ['confirmed', 'paid'].includes(b.status)
                         ? <button className="btn-primary whitespace-nowrap px-3 py-1.5" onClick={() => setAssigning(b)}><DoorOpen className="h-4 w-4" />Xếp phòng</button>
                         : <span className="text-stone-400">—</span>}
-                    {b.unit && ['confirmed', 'paid'].includes(b.status) && <button className="mt-1 block text-xs text-stone-500 underline" onClick={() => setAssigning(b)}>Đổi phòng</button>}
+                    {b.status === 'paid' && b.units?.some((u) => u.returned) && <p className="mt-1 text-xs text-stone-500">Đã trả {b.units.filter((u) => u.returned).length}/{b.units.length} phòng</p>}
+                    {b.unit && ['confirmed', 'paid'].includes(b.status) && !b.units?.some((u) => u.returned) && <button className="mt-1 block text-xs text-stone-500 underline" onClick={() => setAssigning(b)}>Đổi phòng</button>}
                   </td>
                   <td className="p-3">
                     <div className="flex justify-end gap-2">
@@ -65,8 +67,10 @@ export default function HostBookings() {
                         <button className="btn-outline px-3 py-1.5" onClick={() => { setRejecting(b); setReason('') }}><X className="h-4 w-4" />Từ chối</button>
                       </>}
                       {b.status === 'paid' && new Date(b.check_in) <= new Date() && <button className={`whitespace-nowrap px-3 py-1.5 ${new Date(b.check_out) <= new Date() ? 'btn-primary' : 'btn-outline'}`} title="Xác nhận khách đã trả phòng – phòng sẽ trống để nhận khách mới" onClick={() => {
+                        if ((b.units || []).filter((u) => !u.returned).length > 1) { setCheckingOut(b); return }
                         const early = new Date(b.check_out) > new Date(new Date().toDateString())
-                        if (!window.confirm(early ? `Khách trả phòng sớm (dự kiến ${formatDate(b.check_out)}). Xác nhận trả phòng và mở bán lại các đêm còn lại của phòng ${b.unit?.code || ''}?` : `Xác nhận khách đã trả phòng ${b.unit?.code || ''}? Phòng sẽ trống để nhận khách mới.`)) return
+                        const code = (b.units || []).find((u) => !u.returned)?.code || b.unit?.code || ''
+                        if (!window.confirm(early ? `Khách trả phòng sớm (dự kiến ${formatDate(b.check_out)}). Xác nhận trả phòng và mở bán lại các đêm còn lại của phòng ${code}?` : `Xác nhận khách đã trả phòng ${code}? Phòng sẽ trống để nhận khách mới.`)) return
                         act(() => hostApi.checkOut(b.id), 'Đã xác nhận trả phòng – phòng đã trống.')
                       }}><LogOut className="h-4 w-4" />Khách đã trả phòng</button>}
                       {b.status === 'completed' && b.checked_out_at && <span className="whitespace-nowrap text-xs text-emerald-700">Đã trả phòng {formatDate(b.checked_out_at, 'HH:mm dd/MM')}</span>}
@@ -79,6 +83,7 @@ export default function HostBookings() {
         </div>
       )}
       {data && <Pagination page={page} count={data.count} onChange={setPage} />}
+      <CheckOutModal booking={checkingOut} onClose={() => setCheckingOut(null)} onDone={() => { setCheckingOut(null); load() }} />
       <AssignModal booking={assigning} onClose={() => setAssigning(null)} onDone={() => { setAssigning(null); load() }} />
       <Modal open={!!rejecting} onClose={() => setRejecting(null)} title={`Từ chối đơn #${rejecting?.id}`}
         footer={<><button className="btn-ghost" onClick={() => setRejecting(null)}>Đóng</button><button className="btn-danger" onClick={() => { act(() => hostApi.reject(rejecting.id, reason), 'Đã từ chối đơn.'); setRejecting(null) }}>Từ chối</button></>}>
@@ -130,6 +135,62 @@ function AssignModal({ booking, onClose, onDone }) {
               </div>
             </div>
           )}
+      </div>
+    </Modal>
+  )
+}
+
+/** Đơn nhiều phòng: chọn các phòng khách đã trả, hoặc trả tất cả phòng một lần. */
+function CheckOutModal({ booking, onClose, onDone }) {
+  const [picked, setPicked] = useState([])
+  const [saving, setSaving] = useState(false)
+  useEffect(() => { setPicked([]) }, [booking])
+  if (!booking) return null
+  const left = booking.units.filter((u) => !u.returned)
+  const done = booking.units.filter((u) => u.returned)
+  const early = new Date(booking.check_out) > new Date(new Date().toDateString())
+  const toggle = (id) => setPicked((p) => p.includes(id) ? p.filter((x) => x !== id) : [...p, id])
+  const submit = async (ids) => {
+    const all = !ids || ids.length === left.length
+    setSaving(true)
+    try {
+      const b = await hostApi.checkOut(booking.id, all ? null : ids)
+      toast.success(b.status === 'completed' ? 'Khách đã trả tất cả phòng – đơn hoàn thành, phòng đã trống.'
+        : `Đã xác nhận trả phòng ${left.filter((u) => ids.includes(u.id)).map((u) => u.code).join(', ')}.`)
+      onDone()
+    } catch (e) { toast.error(errorMessage(e)) } finally { setSaving(false) }
+  }
+  return (
+    <Modal open onClose={onClose} title={`Khách trả phòng – đơn #${booking.id}`}
+      footer={<div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button className="btn-outline" disabled={!picked.length || saving} onClick={() => submit(picked)}>Trả {picked.length || ''} phòng đã chọn</button>
+        <button className="btn-primary" disabled={saving} onClick={() => submit(null)}>{saving && <Spinner className="h-4 w-4 text-white" />}Trả tất cả phòng</button>
+      </div>}>
+      <div className="space-y-4 text-sm">
+        <div className="rounded-xl bg-stone-50 p-3">
+          <p className="font-semibold">{booking.guest.full_name} · {booking.rooms_count} phòng {booking.category?.name}</p>
+          <p className="text-stone-600">{formatDate(booking.check_in)} → {formatDate(booking.check_out)}</p>
+        </div>
+        <div>
+          <p className="mb-2 font-medium">Chọn các phòng khách đã trả</p>
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {left.map((u) => (
+              <button key={u.id} type="button" data-testid="checkout-unit" onClick={() => toggle(u.id)} aria-pressed={picked.includes(u.id)}
+                className={`rounded-xl border px-3 py-3 font-semibold transition ${picked.includes(u.id) ? 'border-stone-900 bg-stone-900 text-white' : 'border-stone-200 hover:border-stone-500'}`}>
+                {u.code}{u.floor && <span className="block text-[11px] font-normal opacity-70">Tầng {u.floor}</span>}
+              </button>
+            ))}
+            {done.map((u) => (
+              <span key={u.id} className="rounded-xl border border-dashed border-stone-200 px-3 py-3 text-center font-semibold text-stone-400">
+                <span className="line-through">{u.code}</span><span className="block text-[11px] font-normal">Đã trả</span>
+              </span>
+            ))}
+          </div>
+        </div>
+        <p className="text-xs text-stone-500">
+          Trả một phần: đơn vẫn ở trạng thái đang ở cho đến khi trả phòng cuối cùng; các phòng đã trả vẫn thuộc đơn đến hết ngày {formatDate(booking.check_out)} (khách đã trả tiền).
+          {early && ' Trả tất cả phòng sớm: ngày trả phòng rút về hôm nay và các đêm còn lại được mở bán.'}
+        </p>
       </div>
     </Modal>
   )

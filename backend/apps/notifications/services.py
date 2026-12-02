@@ -40,7 +40,12 @@ class NotificationService:
                           booking, "/trips")
 
     @classmethod
-    def checked_out(cls, booking):
+    def checked_out(cls, booking, codes=None):
+        if booking.status != booking.Status.COMPLETED:          # mới trả một phần các phòng
+            return cls.notify(booking.guest, Notification.Kind.SYSTEM,
+                              f"Đã xác nhận trả phòng {', '.join(codes or [])}",
+                              f"Đơn #{booking.id}: các phòng còn lại vẫn giữ cho bạn đến {booking.check_out:%d/%m/%Y}.",
+                              booking, "/my-bookings")
         return cls.notify(booking.guest, Notification.Kind.SYSTEM,
                           f"Cảm ơn bạn đã ở {booking.room.title}",
                           "Chủ nhà đã xác nhận bạn trả phòng. Hãy dành chút thời gian đánh giá kỳ nghỉ nhé!",

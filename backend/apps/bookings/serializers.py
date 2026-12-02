@@ -53,7 +53,8 @@ class BookingSerializer(serializers.ModelSerializer):
 
     def get_units(self, obj) -> list[dict]:
         us = sorted(obj.units.all(), key=lambda u: u.code) or ([obj.unit] if obj.unit else [])
-        return [{"id": u.id, "code": u.code, "floor": u.floor} for u in us]
+        back = {u.id for u in obj.returned_units.all()}
+        return [{"id": u.id, "code": u.code, "floor": u.floor, "returned": u.id in back} for u in us]
 
     def get_payment(self, obj) -> dict | None:
         p = obj.payments.order_by("-created_at").first()

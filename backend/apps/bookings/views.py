@@ -14,7 +14,7 @@ from .services import BookingService
 
 def base_qs():
     return Booking.objects.select_related("room", "guest", "review", "category", "unit") \
-        .prefetch_related("room__images", "payments", "units")
+        .prefetch_related("room__images", "payments", "units", "returned_units")
 
 
 class BookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
@@ -131,13 +131,17 @@ class HostBookingViewSet(mixins.ListModelMixin, mixins.RetrieveModelMixin,
         booking.complete()
         return self._respond(booking)
 
-    @extend_schema(request=None)
+    @extend_schema(request=inline_serializer("CheckOut", {"unit_ids": serializers.ListField(child=serializers.IntegerField(), required=False)}))
     @action(detail=True, methods=["post"], url_path="check-out")
     def check_out(self, request, pk=None):
-        """Chủ nhà xác nhận khách đã trả phòng -> đơn hoàn thành, phòng trống."""
+        """Chủ nhà xác nhận khách đã trả phòng: unit_ids = các phòng đã trả (bỏ trống = trả tất cả).
+        Trả hết phòng -> đơn hoàn thành."""
         from apps.notifications.services import NotificationService
+        unit_ids = request.data.get("unit_ids") or None
+        if unit_ids is not None and not isinstance(unit_ids, list):
+            unit_ids = [unit_ids]
         with transaction.atomic():
             booking = Booking.objects.select_for_update().get(pk=self.get_object().pk)
-            booking.check_out_guest()
-        NotificationService.checked_out(booking)
+            codes = booking.check_out_guest(unit_ids=unit_ids)
+        NotificationService.checked_out(booking, codes)
         return self._respond(base_qs().get(pk=booking.pk))
