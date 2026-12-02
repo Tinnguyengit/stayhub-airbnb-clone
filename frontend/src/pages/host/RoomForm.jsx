@@ -9,7 +9,7 @@ import AmenityIcon from '../../components/AmenityIcon'
 import { Badge, PageLoader, Spinner } from '../../components/ui'
 import { ROOM_STATUS, ROOM_TYPES, formatDate, toISO } from '../../utils/format'
 
-const EMPTY = { title: '', description: '', room_type: 'entire', address: '', city: '', price_per_night: '',
+const EMPTY = { title: '', description: '', room_type: 'entire', address: '', city: '', map_url: '', price_per_night: '',
   cleaning_fee: 0, max_guests: 2, bedrooms: 1, beds: 1, bathrooms: 1, amenity_ids: [],
   allow_children: true, allow_pets: false, accept_vnpay: false, accept_bank_transfer: true, accept_pay_at_property: false }
 const METHOD_KEY = { accept_vnpay: 'vnpay', accept_bank_transfer: 'bank', accept_pay_at_property: 'cash' }
@@ -84,6 +84,15 @@ export default function RoomForm() {
           <div><label className="label">Loại chỗ ở</label><select className="input" value={form.room_type} onChange={set('room_type')}>{ROOM_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}</select></div>
           <div><label className="label">Thành phố *</label><input className="input" required value={form.city} onChange={set('city')} /></div>
           <div><label className="label">Địa chỉ *</label><input className="input" required value={form.address} onChange={set('address')} /></div>
+        </div>
+        <div>
+          <label className="label">Liên kết Google Maps <span className="font-normal text-stone-400">(không bắt buộc)</span></label>
+          <div className="flex gap-2">
+            <input className="input" type="url" value={form.map_url} onChange={set('map_url')} placeholder="https://maps.app.goo.gl/… hoặc https://www.google.com/maps/…" />
+            <a className="btn-outline shrink-0 rounded-xl" target="_blank" rel="noopener noreferrer"
+              href={form.map_url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([form.address, form.city, 'Việt Nam'].filter(Boolean).join(', '))}`}>Kiểm tra</a>
+          </div>
+          <p className="mt-1 text-xs text-stone-500">Mở Google Maps → tìm chỗ ở → Chia sẻ → Sao chép liên kết rồi dán vào đây. Bỏ trống thì hệ thống tự tìm theo địa chỉ và thành phố.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-6">
           <div className="lg:col-span-2"><label className="label">{isEdit ? 'Giá từ / đêm (tự tính theo loại phòng)' : 'Giá / đêm (VND) *'}</label><input className="input" type="number" min="1" required readOnly={isEdit} value={form.price_per_night} onChange={set('price_per_night')} /></div>

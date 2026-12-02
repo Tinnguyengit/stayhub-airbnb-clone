@@ -2,13 +2,14 @@ import { useEffect, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom'
 import { Link } from 'react-router-dom'
 import toast from 'react-hot-toast'
-import { Award, ArrowRight, Baby, BedDouble, CalendarCheck, Check, ChevronRight, DoorOpen, Heart, KeyRound, MapPin, PawPrint, Ruler, Share2, ShieldCheck, ShowerHead, Sparkles, Users, Wallet, X } from 'lucide-react'
+import { Award, ArrowRight, Baby, BedDouble, CalendarCheck, Check, ChevronRight, DoorOpen, ExternalLink, Heart, KeyRound, MapPin, PawPrint, Ruler, Share2, ShieldCheck, ShowerHead, Sparkles, Users, Wallet, X } from 'lucide-react'
 import useFavorites from '../hooks/useFavorites'
 import { reviewApi, roomApi } from '../api/services'
 import ImageGallery from '../components/ImageGallery'
 import BookingWidget from '../components/BookingWidget'
 import AmenityIcon from '../components/AmenityIcon'
 import ReviewList from '../components/ReviewList'
+import MapLink from '../components/MapLink'
 import { EmptyState, PageLoader, Rating } from '../components/ui'
 import { PAYMENT_METHODS, formatDate, formatVND, kindLabel, roomTypeLabel } from '../utils/format'
 import { tr } from '../i18n'
@@ -54,7 +55,8 @@ export default function RoomDetail() {
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             <Rating value={room.avg_rating} count={room.review_count} />
             {room.avg_rating >= 4.8 && <span className="flex items-center gap-1 font-medium text-stone-800"><Award className="h-4 w-4 text-brand-600" />{tr('Được khách yêu thích', 'Guest favourite')}</span>}
-            <span className="flex items-center gap-1 text-stone-600"><MapPin className="h-4 w-4" />{room.address}, {room.city}</span>
+            <MapLink href={room.map_link} title={tr('Xem trên Google Maps', 'View on Google Maps')} data-testid="address-map-link"
+              className="flex items-center gap-1 text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline"><MapPin className="h-4 w-4" />{room.address}, {room.city}</MapLink>
           </div>
         </div>
         <div className="flex gap-1">
@@ -132,6 +134,19 @@ export default function RoomDetail() {
             <h3 className="mb-4 text-lg font-semibold">{tr('Tiện ích', 'Amenities')}</h3>
             <div className="grid grid-cols-2 gap-3">
               {room.amenities.map((a) => <div key={a.id} className="flex items-center gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 text-stone-700"><AmenityIcon name={a.icon} />{a.name}</div>)}
+            </div>
+          </div>
+
+          <div className="border-b border-stone-200 py-6">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-lg font-semibold">{tr('Vị trí', 'Location')}</h3>
+              <MapLink href={room.map_link} className="btn-outline rounded-xl px-3 py-1.5 text-sm" data-testid="google-maps-link">
+                <MapPin className="h-4 w-4" />{tr('Mở trong Google Maps', 'Open in Google Maps')}<ExternalLink className="h-3.5 w-3.5" /></MapLink>
+            </div>
+            <MapLink href={room.map_link} className="mb-3 flex items-start gap-2 text-sm text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />{room.address}, {room.city}</MapLink>
+            <div className="overflow-hidden rounded-2xl border border-stone-200 bg-stone-100">
+              <iframe title={tr('Bản đồ vị trí chỗ ở', 'Map of the stay')} src={room.map_embed} className="block h-72 w-full sm:h-80" loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade" allowFullScreen />
             </div>
           </div>
 

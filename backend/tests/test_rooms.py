@@ -81,3 +81,26 @@ class RoomTests(BaseAPITest):
         self.assertEqual(r.data["service_fee"], 50000)
         self.assertEqual(r.data["total"], 1100000)
         self.assertTrue(r.data["available"])
+
+
+class GoogleMapsLinkTests(BaseAPITest):
+    """Liên kết Google Maps của chỗ ở: tự tìm theo địa chỉ hoặc dùng liên kết chủ nhà dán."""
+
+    def test_default_link_and_embed_from_address(self):
+        r = self.client.get(f"/api/rooms/{self.room.id}/")
+        self.assertTrue(r.data["map_link"].startswith("https://www.google.com/maps/search/?api=1&query="))
+        self.assertIn("1%20ABC", r.data["map_link"])
+        self.assertIn("output=embed", r.data["map_embed"])
+
+    def test_host_sets_google_maps_url(self):
+        self.login(self.host)
+        url = f"/api/host/rooms/{self.room.id}/"
+        bad = self.client.patch(url, {"map_url": "https://evil.example.com/maps"}, format="json")
+        self.assertEqual(bad.status_code, 400)
+        link = "https://www.google.com/maps/place/Cau+Rong/@16.0612,108.2272,17z"
+        r = self.client.patch(url, {"map_url": link}, format="json")
+        self.assertEqual(r.status_code, 200, r.content)
+        self.assertEqual(r.data["map_link"], link)
+        self.assertIn("16.0612%2C108.2272", r.data["map_embed"])   # nhúng theo tọa độ
+        ok = self.client.patch(url, {"map_url": "https://maps.app.goo.gl/AbCdEf123"}, format="json")
+        self.assertEqual(ok.status_code, 200)

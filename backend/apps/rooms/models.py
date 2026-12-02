@@ -44,6 +44,8 @@ class Room(TimeStampedModel):
                                  default=RoomType.ENTIRE)
     address = models.CharField("Địa chỉ", max_length=255)
     city = models.CharField("Thành phố", max_length=100, db_index=True)
+    # Liên kết Google Maps chủ nhà dán vào (tùy chọn). Bỏ trống -> tìm theo địa chỉ + thành phố.
+    map_url = models.URLField("Liên kết Google Maps", max_length=500, blank=True, default="")
     price_per_night = models.DecimalField("Giá / đêm", max_digits=12, decimal_places=0,
                                           validators=[MinValueValidator(Decimal("1"))])
     cleaning_fee = models.DecimalField("Phí dọn dẹp", max_digits=12, decimal_places=0,
@@ -97,6 +99,30 @@ class Room(TimeStampedModel):
             out.append("cash")
         return [m for m in out if m in settings.ENABLED_PAYMENT_METHODS]
 
+
+    # ---------------- Bản đồ ----------------
+    @property
+    def map_query(self):
+        parts = [self.address]
+        if self.city and self.city.lower() not in (self.address or "").lower():
+            parts.append(self.city)               # địa chỉ đã có tên thành phố thì không lặp lại
+        return ", ".join(p for p in parts + ["Việt Nam"] if p)
+
+    @property
+    def map_link(self):
+        """Mở Google Maps: ưu tiên liên kết chủ nhà dán, không có thì tìm theo địa chỉ."""
+        from urllib.parse import quote
+        return self.map_url or f"https://www.google.com/maps/search/?api=1&query={quote(self.map_query)}"
+
+    @property
+    def map_embed(self):
+        """Khung bản đồ nhúng (không cần API key). Liên kết có tọa độ @lat,lng thì dùng tọa độ."""
+        import re
+        from urllib.parse import quote
+        m = re.search(r"@(-?\d+\.\d+),(-?\d+\.\d+)", self.map_url or "") or \
+            re.search(r"[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)", self.map_url or "")
+        q = f"{m.group(1)},{m.group(2)}" if m else self.map_query
+        return f"https://maps.google.com/maps?q={quote(q)}&z=16&output=embed"
 
 class RoomCategory(models.Model):
     """Loại phòng trong một căn hộ / cơ sở lưu trú (phòng đơn, phòng đôi, gia đình...)."""

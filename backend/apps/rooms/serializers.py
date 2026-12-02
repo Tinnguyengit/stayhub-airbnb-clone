@@ -129,11 +129,13 @@ class RoomDetailSerializer(_RatingMixin, serializers.ModelSerializer):
     status_display = serializers.CharField(source="get_status_display", read_only=True)
     categories = serializers.SerializerMethodField()
     payment_methods = serializers.ListField(child=serializers.CharField(), read_only=True)
+    map_link = serializers.CharField(read_only=True)
+    map_embed = serializers.CharField(read_only=True)
 
     class Meta:
         model = Room
         fields = ["id", "host", "title", "description", "room_type", "room_type_display",
-                  "address", "city", "price_per_night", "cleaning_fee", "max_guests",
+                  "address", "city", "map_url", "map_link", "map_embed", "price_per_night", "cleaning_fee", "max_guests",
                   "bedrooms", "beds", "bathrooms", "amenities", "images", "status",
                   "status_display", "reject_reason", "avg_rating", "review_count",
                   "allow_pets", "allow_children", "accept_vnpay", "accept_bank_transfer",
@@ -163,10 +165,23 @@ class RoomWriteSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Room
-        fields = ["id", "title", "description", "room_type", "address", "city",
+        fields = ["id", "title", "description", "room_type", "address", "city", "map_url",
                   "price_per_night", "cleaning_fee", "max_guests", "bedrooms", "beds",
                   "bathrooms", "amenity_ids", "images", "allow_pets", "allow_children",
                   "accept_vnpay", "accept_bank_transfer", "accept_pay_at_property"]
+
+    def validate_map_url(self, url):
+        from urllib.parse import urlparse
+        if not url:
+            return ""
+        u = urlparse(url)
+        host = (u.hostname or "").lower()
+        ok = u.scheme in ("http", "https") and (
+            host in ("maps.app.goo.gl", "goo.gl", "maps.google.com", "maps.google.com.vn")
+            or (host.endswith("google.com") or host.endswith("google.com.vn")) and u.path.startswith("/maps"))
+        if not ok or (host == "goo.gl" and not u.path.startswith("/maps")):
+            raise serializers.ValidationError("Hãy dán liên kết Google Maps (google.com/maps/… hoặc maps.app.goo.gl/…).")
+        return url
 
     def validate_images(self, files):
         max_mb = settings.MAX_IMAGE_SIZE_MB
