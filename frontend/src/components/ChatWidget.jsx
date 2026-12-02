@@ -4,10 +4,13 @@ import { Bot, MessageCircle, Moon, RotateCcw, SendHorizontal, Sparkles, Star, Su
 import api from '../api/client'
 import { tr, usePrefs } from '../i18n'
 import { formatVND } from '../utils/format'
+import { useAuth } from '../context/AuthContext'
 
 const KEY = 'stayhub.chat'
 const load = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || null } catch { return null } }
 const save = (v) => { try { sessionStorage.setItem(KEY, JSON.stringify(v)) } catch { /* bỏ qua */ } }
+// Cuộc trò chuyện gắn với tài khoản đang đăng nhập (đăng xuất / đổi tài khoản thì bắt đầu lại)
+const USER_KEY = 'stayhub.chat.user'
 
 const greeting = () => ({
   role: 'bot',
@@ -20,6 +23,7 @@ const greeting = () => ({
 /** Trợ lý AI dạng bong bóng chat ở góc phải màn hình. */
 export default function ChatWidget() {
   const { lang, setLang, dark, setTheme } = usePrefs()
+  const { user, loading } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
   const saved = load()
@@ -31,6 +35,7 @@ export default function ChatWidget() {
   const [sheetOpen, setSheetOpen] = useState(false)   // bảng đặt phòng trên điện thoại đang mở -> ẩn bong bóng
   const listRef = useRef(null)
   const inputRef = useRef(null)
+  const gen = useRef(0)                 // tăng khi xóa cuộc trò chuyện -> bỏ câu trả lời đến muộn
 
   const roomMatch = location.pathname.match(/^\/rooms\/(\d+)/)
   const roomId = roomMatch ? Number(roomMatch[1]) : null
@@ -61,20 +66,36 @@ export default function ChatWidget() {
     const history = messages.slice(-6).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', text: m.text }))
     setMessages((m) => [...m, { role: 'user', text: q }])
     setBusy(true)
+    const my = gen.current
     try {
       const { data } = await api.post('/assistant/chat/', { message: q, lang, state: slots, history, room_id: roomId })
+      if (my !== gen.current) return
       setSlots(data.state || {})
       setMessages((m) => [...m, { role: 'bot', text: data.reply, rooms: data.rooms, total: data.total,
         searchUrl: data.search_url, seeAll: data.see_all, suggestions: data.suggestions, engine: data.engine }])
     } catch (e) {
+      if (my !== gen.current) return
       const status = e.response?.status
       setMessages((m) => [...m, { role: 'bot', error: true, text: status === 429
         ? tr('Bạn nhắn hơi nhanh, đợi vài giây rồi thử lại nhé.', 'You\'re sending messages too fast – please wait a few seconds.')
         : tr('Xin lỗi, mình đang gặp sự cố kết nối. Bạn thử lại sau nhé.', 'Sorry, I\'m having trouble connecting. Please try again.') }])
-    } finally { setBusy(false) }
+    } finally { if (my === gen.current) setBusy(false) }
   }
 
-  const reset = () => { setSlots({}); setMessages([greeting()]) }
+  const reset = () => { gen.current++; setBusy(false); setSlots({}); setMessages([greeting()]) }
+
+  // Đăng xuất hoặc đổi sang tài khoản khác -> xóa cuộc trò chuyện, đóng khung chat
+  useEffect(() => {
+    if (loading) return
+    const uid = user ? String(user.id) : ''
+    let prev = null
+    try { prev = sessionStorage.getItem(USER_KEY) } catch { /* bỏ qua */ }
+    if (prev && prev !== uid) {          // khách vãng lai vừa đăng nhập thì giữ nguyên cuộc trò chuyện
+      reset(); setText(''); setOpen(false)
+      try { sessionStorage.removeItem(KEY) } catch { /* bỏ qua */ }
+    }
+    try { sessionStorage.setItem(USER_KEY, uid) } catch { /* bỏ qua */ }
+  }, [user, loading])
   // Trên điện thoại, trang chi tiết có thanh đặt phòng dính đáy -> đẩy bong bóng lên trên
   const lift = roomId ? 'bottom-24 lg:bottom-6' : 'bottom-5 sm:bottom-6'
 
