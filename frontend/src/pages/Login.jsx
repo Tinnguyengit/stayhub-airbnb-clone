@@ -8,6 +8,8 @@ import AuthShell from '../components/AuthShell'
 import { tr } from '../i18n'
 import { roleLabel } from '../utils/format'
 
+// Ô gợi ý tài khoản demo: ẩn mặc định, bật lại bằng VITE_SHOW_DEMO=true khi build
+const SHOW_DEMO = import.meta.env.VITE_SHOW_DEMO === 'true'
 const DEMO = () => [
   [tr('Khách thuê', 'Guest'), 'guest1@airbnb.local'], [tr('Chủ nhà', 'Host'), 'host1@airbnb.local'], [tr('Quản trị', 'Admin'), 'admin@airbnb.local'],
 ]
@@ -60,6 +62,7 @@ export default function Login() {
           )}
         </form>
         <p className="mt-4 text-center text-sm text-stone-600">{tr('Chưa có tài khoản?', 'No account yet?')} <Link to="/register" className="font-semibold text-brand-600">{tr('Đăng ký', 'Sign up')}</Link></p>
+        {SHOW_DEMO && (
         <div className="mt-6 rounded-xl bg-stone-100/70 p-4 text-xs text-stone-600">
           <p className="mb-2 font-semibold">{tr('Tài khoản demo (mật khẩu 123456)', 'Demo accounts (password 123456)')}</p>
           <div className="flex flex-wrap gap-2">
@@ -69,6 +72,7 @@ export default function Login() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </AuthShell>
   )

@@ -211,8 +211,12 @@ SERVE_MEDIA = env_bool("SERVE_MEDIA", True)
 FRONTEND_DIST = BASE_DIR / "frontend_dist"
 if FRONTEND_DIST.exists():
     WHITENOISE_ROOT = FRONTEND_DIST
+# Nơi lưu ảnh tải lên: "db" = lưu trong CSDL (bắt buộc trên Render miễn phí vì ổ đĩa bị xóa mỗi lần
+# máy chủ ngủ / khởi động lại / deploy), "file" = thư mục media/ (máy cá nhân).
+MEDIA_STORAGE = env("MEDIA_STORAGE", "db" if env("RENDER") else "file").lower()
 STORAGES = {
-    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "default": {"BACKEND": "apps.common.storage.DatabaseStorage" if MEDIA_STORAGE == "db"
+                else "django.core.files.storage.FileSystemStorage"},
     "staticfiles": {"BACKEND": "whitenoise.storage.CompressedStaticFilesStorage"},
 }
 

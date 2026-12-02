@@ -54,11 +54,11 @@ urlpatterns = [
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger"),
 ] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
 
-if settings.SERVE_MEDIA and not settings.DEBUG:
-    # Bản deploy miễn phí không có máy chủ tệp riêng → Django phục vụ ảnh trong /media/
+if settings.MEDIA_STORAGE == "db" or (settings.SERVE_MEDIA and not settings.DEBUG):
+    # Bản deploy miễn phí không có máy chủ tệp riêng → Django phục vụ ảnh /media/ (CSDL trước, rồi ổ đĩa)
     from django.urls import re_path
-    from django.views.static import serve
-    urlpatterns += [re_path(r"^media/(?P<path>.*)$", serve, {"document_root": settings.MEDIA_ROOT})]
+    from apps.common.views import media_view
+    urlpatterns.insert(0, re_path(r"^media/(?P<path>.*)$", media_view))
 
 
 if settings.FRONTEND_DIST.exists():
